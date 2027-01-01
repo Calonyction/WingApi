@@ -1,0 +1,23 @@
+kind: Operation
+format: 1
+id: list_authors
+name: List authors
+service: authors
+protocol: http
+description: List authors in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/authors"
+  query:
+  - name: limit
+    value: '20'
+    type: integer
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    data:
+    - id: author_101
+      name: Mira Vale
+    nextCursor: null

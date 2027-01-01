@@ -1,0 +1,4 @@
+[
+  {"name":"版本列表","method":"GET","path":"/demo/catalog/editions"},
+  {"name":"图书信息","method":"GET","path":"/demo/library/profile"}
+]

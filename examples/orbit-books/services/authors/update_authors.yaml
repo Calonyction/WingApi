@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: update_authors
+name: Update an author
+service: authors
+protocol: http
+description: Update an author in the Orbit Books catalog.
+request:
+  method: PATCH
+  path: "/v1/authors/{id}"
+  params:
+    id: author_101
+  mode: json
+  body: |-
+    {
+      "name": "Mira Vale"
+    }
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: author_101
+    name: Mira Vale

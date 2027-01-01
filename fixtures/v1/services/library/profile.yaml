@@ -1,0 +1,14 @@
+kind: Operation
+format: 1
+id: op_library_profile
+name: 图书信息
+service: library
+protocol: http
+request:
+  method: GET
+  path: /demo/library/profile
+  query:
+    - {name: libraryId, type: string, required: true}
+responses:
+  - status: 200
+    mediaType: application/json

@@ -1,0 +1,20 @@
+{
+  "kind": "Model",
+  "format": 1,
+  "id": "model_editions",
+  "schema": {
+    "type": "object",
+    "required": ["code", "data"],
+    "properties": {
+      "code": {"type": "integer"},
+      "data": {
+        "type": "object",
+        "required": ["libraryId", "editionCount"],
+        "properties": {
+          "libraryId": {"type": "string"},
+          "editionCount": {"type": "integer"}
+        }
+      }
+    }
+  }
+}

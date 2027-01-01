@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: categories_topics
+name: List category topics
+service: categories
+protocol: http
+description: List category topics in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/categories/{id}/topics"
+  params:
+    id: category_101
+  query:
+  - name: limit
+    value: '20'
+    type: integer
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    data:
+    - id: topics_001
+    nextCursor: null

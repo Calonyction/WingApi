@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: lists_tags
+name: List list tags
+service: lists
+protocol: http
+description: List list tags in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/lists/{id}/tags"
+  params:
+    id: list_101
+  query:
+  - name: limit
+    value: '20'
+    type: integer
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    data:
+    - id: tags_001
+    nextCursor: null

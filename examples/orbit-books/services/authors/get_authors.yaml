@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: get_authors
+name: Get an author
+service: authors
+protocol: http
+description: Get an author in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/authors/{id}"
+  params:
+    id: author_101
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: author_101
+    name: Mira Vale

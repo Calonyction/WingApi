@@ -1,0 +1,30 @@
+kind: Operation
+format: 1
+id: update_books
+name: Update a book
+service: books
+protocol: http
+description: Update a book in the Orbit Books catalog.
+request:
+  method: PATCH
+  path: "/v1/books/{id}"
+  params:
+    id: bk_103
+  mode: json
+  body: |-
+    {
+      "title": "The Quiet Orbit",
+      "author": "Mira Vale",
+      "year": 2025,
+      "available": true
+    }
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: bk_103
+    title: The Quiet Orbit
+    author: Mira Vale
+    year: 2025
+    available: true

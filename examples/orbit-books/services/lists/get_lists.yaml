@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: get_lists
+name: Get a list
+service: lists
+protocol: http
+description: Get a list in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/lists/{id}"
+  params:
+    id: list_101
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: list_101
+    name: Night sky

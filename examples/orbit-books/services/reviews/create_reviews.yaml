@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: create_reviews
+name: Create a review
+service: reviews
+protocol: http
+description: Create a review in the Orbit Books catalog.
+request:
+  method: POST
+  path: "/v1/reviews"
+  mode: json
+  body: |-
+    {
+      "name": "A luminous debut"
+    }
+responses:
+- status: 201
+  mediaType: application/json
+  mock: true
+  body:
+    id: review_101
+    name: A luminous debut

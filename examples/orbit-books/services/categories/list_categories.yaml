@@ -1,0 +1,23 @@
+kind: Operation
+format: 1
+id: list_categories
+name: List categories
+service: categories
+protocol: http
+description: List categories in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/categories"
+  query:
+  - name: limit
+    value: '20'
+    type: integer
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    data:
+    - id: category_101
+      name: Astronomy
+    nextCursor: null

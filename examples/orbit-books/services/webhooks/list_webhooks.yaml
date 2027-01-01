@@ -1,0 +1,23 @@
+kind: Operation
+format: 1
+id: list_webhooks
+name: List webhooks
+service: webhooks
+protocol: http
+description: List webhooks in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/webhooks"
+  query:
+  - name: limit
+    value: '20'
+    type: integer
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    data:
+    - id: webhook_101
+      name: Catalog events
+    nextCursor: null

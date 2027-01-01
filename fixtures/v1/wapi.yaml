@@ -1,0 +1,9 @@
+kind: Project
+format: 1
+id: project_library
+name: 图书服务
+minWriter: "0.1.0"
+services:
+  - id: library
+    protocol: http
+    baseUrl: "{{baseUrl}}"

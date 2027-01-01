@@ -1,0 +1,88 @@
+"""统一桌面端和 CLI 的发行构建，并检查构建机路径。"""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "target"
+
+
+def path_map():
+    home = Path.home()
+    paths = {}
+    for source, dest in (
+        (home, "user"),
+        (os.environ.get("CARGO_HOME", home / ".cargo"), "cargo"),
+        (os.environ.get("RUSTUP_HOME", home / ".rustup"), "rustup"),
+        (tempfile.gettempdir(), "tmp"),
+        (ROOT, "source"),
+        (OUT, "target"),
+    ):
+        for path in (Path(source).absolute(), Path(source).resolve()):
+            if path.parent != path:
+                for prefix in (str(path), path.as_posix()):
+                    paths[prefix] = "/build/" + dest
+    return paths
+
+
+def release_env():
+    env = os.environ.copy()
+    # 保留调用者的编译参数。Rust 优先匹配最后一条规则，较长的前缀放在后面。
+    if "CARGO_ENCODED_RUSTFLAGS" in env:
+        flags = env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
+    else:
+        flags = env.get("RUSTFLAGS", "").split()
+    for old, new in sorted(path_map().items(), key=lambda pair: len(pair[0])):
+        flags.append(f"--remap-path-prefix={old}={new}")
+    env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(filter(None, flags))
+    return env
+
+
+def check_paths(program):
+    data = program.read_bytes().lower()
+    for prefix in path_map():
+        for separator in ("/", "\\"):
+            for encoding in ("utf-8", "utf-16-le"):
+                if (prefix + separator).encode(encoding).lower() in data:
+                    raise SystemExit(f"{program.name} 含有构建机路径，已停止打包")
+
+
+def build(target=None):
+    command = ["cargo", "build", "--locked", "--release", "--target-dir", str(OUT),
+               "-p", "wapi-desktop", "-p", "wapi-cli", "--message-format=json-render-diagnostics"]
+    if target:
+        command += ["--target", target]
+    programs = {}
+    with subprocess.Popen(command, cwd=ROOT, env=release_env(), stdout=subprocess.PIPE) as proc:
+        for line in proc.stdout:
+            msg = json.loads(line)
+            if msg.get("executable"):
+                programs[msg["target"]["name"]] = Path(msg["executable"])
+        if proc.wait():
+            raise SystemExit(proc.returncode)
+    for name in ("wapi", "wapi-desktop"):
+        check_paths(programs[name])
+    return programs
+
+
+def licenses(dest):
+    dest.mkdir(parents=True, exist_ok=True)
+    for source in (ROOT / "LICENSE", ROOT / "licenses/CPUI.LICENSE", ROOT / "licenses/CPUI.NOTICE",
+                   *(ROOT / "crates/wapi-app/vendor").glob("*.LICENSE")):
+        shutil.copyfile(source, dest / source.name)
+    # 安装包内的许可文件位于同一目录，源码仓库的相对链接需要调整。
+    name = "THIRD_PARTY_NOTICES.md"
+    text = (ROOT / name).read_text(encoding="utf-8")
+    text = text.replace("](licenses/", "](").replace("](crates/wapi-app/vendor/moment.LICENSE)", "](moment.LICENSE)")
+    text = text.replace("[Moment.js 2.30.1](crates/wapi-app/vendor/README.md)", "Moment.js 2.30.1")
+    (dest / name).write_text(text.replace("[Cargo.lock](Cargo.lock)", "Cargo.lock"), encoding="utf-8")
+
+
+if __name__ == "__main__":
+    build()
+    if len(sys.argv) > 1:
+        licenses(Path(sys.argv[1]))

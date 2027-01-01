@@ -1,0 +1,14 @@
+kind: Case
+format: 1
+id: case_authors
+name: Check authors
+operationRef: list_authors
+query:
+- name: limit
+  value: '20'
+  type: integer
+assert:
+- target: status
+  equals: 200
+- target: "$.data"
+  exists: true

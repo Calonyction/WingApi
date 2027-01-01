@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: delete_members
+name: Delete a member
+service: members
+protocol: http
+description: Delete a member in the Orbit Books catalog.
+request:
+  method: DELETE
+  path: "/v1/members/{id}"
+  params:
+    id: member_101
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    deleted: true
+    id: member_101

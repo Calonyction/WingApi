@@ -1,0 +1,7 @@
+{
+  "info":{"name":"本地示例","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "item":[{"name":"图书管理","item":[
+    {"name":"版本列表","request":{"method":"GET","url":{"raw":"{{baseUrl}}/demo/catalog/editions","path":["demo","catalog","editions"]}}},
+    {"name":"图书信息","request":{"method":"GET","url":"{{baseUrl}}/demo/library/profile"}}
+  ]}]
+}

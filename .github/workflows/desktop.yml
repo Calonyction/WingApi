@@ -1,0 +1,190 @@
+name: 桌面端测试、打包与发布
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    name: 构建 ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      CARGO_PROFILE_TEST_DEBUG: "0"
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: 检查发行标签和应用版本
+        id: version
+        shell: bash
+        run: |
+          python - <<'PYTHON'
+          import os, plistlib, re, tomllib
+          from pathlib import Path
+          version = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
+          info = plistlib.loads(Path("crates/wapi-desktop/assets/Info.plist").read_bytes())
+          if info["CFBundleShortVersionString"] != version:
+              raise SystemExit("应用版本与 Cargo 版本不一致")
+          if os.environ["GITHUB_REF_TYPE"] == "tag":
+              tag = os.environ["GITHUB_REF_NAME"]
+              if not re.fullmatch("v" + re.escape(version) + r"(-(alpha|beta|rc)\.[0-9]+)?", tag):
+                  raise SystemExit("标签必须匹配当前版本，可加 -alpha.N、-beta.N 或 -rc.N")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("version=" + version, file=output)
+          PYTHON
+      - name: 安装 Linux 桌面依赖
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-x11-0 libx11-xcb1 libxi6 libxcursor1 libxrandr2 libwayland-client0 fonts-noto-cjk xvfb xauth xdotool
+      - name: 准备 Windows 安装包编译器
+        if: runner.os == 'Windows'
+        run: |
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+          }
+          "${env:ProgramFiles(x86)}\Inno Setup 6" >> $env:GITHUB_PATH
+      - name: 运行工作区测试
+        run: cargo test --workspace --locked --no-fail-fast -- --test-threads=4
+      - name: 打包 Windows 和 Linux
+        if: runner.os != 'macOS'
+        run: python scripts/build-desktop.py
+      - name: 打包和验证 macOS
+        if: runner.os == 'macOS'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ./scripts/build-macos.sh
+          target/Wapi.app/Contents/MacOS/wapi-cli verify
+          target/Wapi.app/Contents/MacOS/wapi-cli --project examples/orbit-books check
+          work="$(mktemp -d)"
+          stage="$work/stage"
+          mkdir "$stage"
+          ditto --noextattr --noqtn target/Wapi.app "$stage/Wapi.app"
+          ln -s /Applications "$stage/Applications"
+          image="target/Wapi-$VERSION-macOS-$(uname -m).dmg"
+          hdiutil create -quiet -volname Wapi -srcfolder "$stage" -format UDZO "$work/Wapi.dmg"
+          cp "$work/Wapi.dmg" "$image"
+          hdiutil verify "$image"
+      - name: 验证 Linux 安装及窗口启动
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./target/wapi_*.deb
+          wapi verify
+          export WAPI_STATE_DIR="$(mktemp -d)"
+          xvfb-run -a bash -ec '
+            wapi-desktop &
+            pid=$!
+            trap "kill $pid" EXIT
+            timeout 20 xdotool search --sync --onlyvisible --pid "$pid" --name Wapi
+          '
+      - name: 验证 Windows 安装及窗口启动
+        if: runner.os == 'Windows'
+        run: |
+          $setup = Get-Item target/*-Setup.exe -ErrorAction Stop
+          $installer = Start-Process $setup.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
+          if ($installer.ExitCode -ne 0) { throw "安装失败" }
+          $env:WAPI_STATE_DIR = Join-Path $env:RUNNER_TEMP "Wapi smoke"
+          & "$env:ProgramFiles\Wapi\wapi.exe" verify
+          if ($LASTEXITCODE -ne 0) { throw "CLI 启动失败" }
+          $app = Start-Process "$env:ProgramFiles\Wapi\wapi-desktop.exe" -PassThru
+          try {
+            for ($n = 0; $n -lt 100 -and !$app.HasExited -and ($app.MainWindowHandle -eq [IntPtr]::Zero); $n++) {
+              Start-Sleep -Milliseconds 200
+              $app.Refresh()
+            }
+            if ($app.HasExited -or ($app.MainWindowHandle -eq [IntPtr]::Zero)) { throw "桌面窗口未出现" }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+      - uses: actions/upload-artifact@v6
+        with:
+          name: Wapi-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            target/Wapi-*.dmg
+            target/Wapi-*.zip
+            target/Wapi-*-Setup.exe
+            target/Wapi-*.tar.gz
+            target/wapi_*.deb
+
+  release:
+    name: 发布 GitHub Release
+    needs: desktop
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !github.event.deleted
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency: release-${{ github.ref }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: Wapi-*
+          path: dist
+          merge-multiple: true
+      - name: 核对六个安装包并发布
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          version="${version%%-*}"
+          assets=(
+            "Wapi-$version-macOS-arm64.dmg"
+            "Wapi-$version-macOS-x86_64.dmg"
+            "Wapi-$version-Windows-x86_64-Setup.exe"
+            "Wapi-$version-Windows-x86_64.zip"
+            "Wapi-$version-Linux-x86_64.tar.gz"
+            "wapi_${version}_amd64.deb"
+          )
+          for file in "${assets[@]}"; do
+            [[ -f "$file" && -s "$file" && ! -L "$file" ]] || { echo "缺少发行文件 $file"; exit 1; }
+          done
+          sha256sum "${assets[@]}" > SHA256SUMS
+          sha256sum -c SHA256SUMS
+          flags=(--verify-tag --title "Wapi $tag" --notes-file notes.md)
+          if [[ "$tag" == *-* ]]; then flags+=(--prerelease --latest=false); fi
+          awk -v heading="## $version" '
+            /^## / { if (found) exit; found = ($0 == heading); next }
+            found { print }
+          ' ../CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "缺少当前版本的更新日志"; exit 1; }
+          url="https://github.com/$GH_REPO/releases/download/$tag"
+          cat >> notes.md <<EOF
+
+          ### ⏬ Download
+
+          Each package includes the desktop app and CLI.
+
+          | Platform | Architecture | Installer | Portable |
+          | --- | --- | --- | --- |
+          | macOS | Apple silicon | [Disk image (.dmg)]($url/${assets[0]}) | — |
+          | macOS | Intel | [Disk image (.dmg)]($url/${assets[1]}) | — |
+          | Windows | x64 | [Setup (.exe)]($url/${assets[2]}) | [ZIP]($url/${assets[3]}) |
+          | Linux | x64 | [Debian / Ubuntu (.deb)]($url/${assets[5]}) | [tar.gz]($url/${assets[4]}) |
+
+          The macOS builds are ad hoc signed and have not been notarized. Windows and Linux packages are unsigned.
+
+          [SHA256SUMS]($url/SHA256SUMS) · [Installation guide](https://github.com/$GH_REPO/blob/$tag/docs/releases.md) · [Source](https://github.com/$GH_REPO/tree/$tag) · [GPL-3.0-only](https://github.com/$GH_REPO/blob/$tag/LICENSE)
+          EOF
+          gh release create "$tag" "${flags[@]}" "${assets[@]}" SHA256SUMS

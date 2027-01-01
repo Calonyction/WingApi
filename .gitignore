@@ -1,0 +1,63 @@
+# 编译、打包和系统生成的文件
+target/
+__pycache__/
+*.app/
+*.dSYM/
+*.dmg
+.DS_Store
+*.log
+*.swp
+*~
+
+# 本机编辑器、AI 客户端和环境配置
+.idea/
+.vscode/
+.winc/
+.codex/config.toml
+.mcp.json
+.env
+.env.*
+!.env.example
+!.env.sample
+*.local.json
+*.local.toml
+*.local.yaml
+*.local.yml
+
+# 凭据、证书和本地签名插件
+credentials.json
+secrets.json
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.jar
+
+# Wapi 的本地状态、撤销记录和临时文件
+/.wapi-state/
+/.wapi/
+/Projects/
+/preferences.json
+/last-folder
+session-v1
+session-*.json
+catalog-v1-*.json
+activity-*.json
+undo-*.json
+.wapi-import_*/
+.saving_*
+
+# 未脱敏的接口导出、抓包和本地测试数据
+/exports/
+/local-data/
+*.apifox
+*.apifox.json
+*.postman_collection.json
+*.postman_environment.json
+*.postman_globals.json
+*.har
+
+.wapi-local/

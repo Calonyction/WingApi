@@ -1,0 +1,14 @@
+kind: Case
+format: 1
+id: case_webhooks
+name: Check webhooks
+operationRef: list_webhooks
+query:
+- name: limit
+  value: '20'
+  type: integer
+assert:
+- target: status
+  equals: 200
+- target: "$.data"
+  exists: true

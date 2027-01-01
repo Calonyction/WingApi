@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: create_categories
+name: Create a category
+service: categories
+protocol: http
+description: Create a category in the Orbit Books catalog.
+request:
+  method: POST
+  path: "/v1/categories"
+  mode: json
+  body: |-
+    {
+      "name": "Astronomy"
+    }
+responses:
+- status: 201
+  mediaType: application/json
+  mock: true
+  body:
+    id: category_101
+    name: Astronomy

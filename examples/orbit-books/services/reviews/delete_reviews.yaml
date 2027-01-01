@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: delete_reviews
+name: Delete a review
+service: reviews
+protocol: http
+description: Delete a review in the Orbit Books catalog.
+request:
+  method: DELETE
+  path: "/v1/reviews/{id}"
+  params:
+    id: review_101
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    deleted: true
+    id: review_101

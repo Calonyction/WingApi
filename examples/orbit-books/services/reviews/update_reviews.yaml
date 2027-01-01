@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: update_reviews
+name: Update a review
+service: reviews
+protocol: http
+description: Update a review in the Orbit Books catalog.
+request:
+  method: PATCH
+  path: "/v1/reviews/{id}"
+  params:
+    id: review_101
+  mode: json
+  body: |-
+    {
+      "name": "A luminous debut"
+    }
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: review_101
+    name: A luminous debut

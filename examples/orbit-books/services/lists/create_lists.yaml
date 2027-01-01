@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: create_lists
+name: Create a list
+service: lists
+protocol: http
+description: Create a list in the Orbit Books catalog.
+request:
+  method: POST
+  path: "/v1/lists"
+  mode: json
+  body: |-
+    {
+      "name": "Night sky"
+    }
+responses:
+- status: 201
+  mediaType: application/json
+  mock: true
+  body:
+    id: list_101
+    name: Night sky

@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: update_libraries
+name: Update a library
+service: libraries
+protocol: http
+description: Update a library in the Orbit Books catalog.
+request:
+  method: PATCH
+  path: "/v1/libraries/{id}"
+  params:
+    id: library_101
+  mode: json
+  body: |-
+    {
+      "name": "East Observatory"
+    }
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: library_101
+    name: East Observatory

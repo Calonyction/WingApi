@@ -1,0 +1,9 @@
+{
+  "apifoxProject": "1.0.0",
+  "apiCollection": [
+    {"name":"图书管理","items":[
+      {"name":"版本列表","api":{"method":"get","path":"/demo/catalog/editions"}},
+      {"name":"图书信息","api":{"method":"get","path":"/demo/library/profile"}}
+    ]}
+  ]
+}

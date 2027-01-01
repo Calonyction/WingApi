@@ -1,0 +1,54 @@
+kind: Project
+format: 1
+id: orbit_books
+name: Orbit Books API
+minWriter: 0.1.0
+services:
+- id: books
+  name: Books
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+- id: authors
+  name: Authors
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+- id: libraries
+  name: Libraries
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+- id: members
+  name: Members
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+- id: lists
+  name: Reading lists
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+- id: reviews
+  name: Reviews
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+- id: categories
+  name: Categories
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+- id: webhooks
+  name: Webhooks
+  protocol: http
+  baseUrl: "{{baseUrl}}"
+environments:
+  Development:
+    baseUrl: http://127.0.0.1:8787
+    libraryId: lib_orbit
+    language: en
+    pageSize: '20'
+  Staging:
+    baseUrl: https://staging.orbit.example
+    libraryId: lib_orbit
+    language: en
+    pageSize: '20'
+  Production:
+    baseUrl: https://api.orbit.example
+    libraryId: lib_orbit
+    language: en
+    pageSize: '20'

@@ -1,0 +1,445 @@
+{
+  "id": "main",
+  "title": "Orbit Books API",
+  "en": "Orbit Books API",
+  "entries": [
+    {
+      "id": "index",
+      "kind": "page",
+      "title": "Getting started",
+      "en": "Getting started"
+    },
+    {
+      "id": "group_books",
+      "kind": "chapter",
+      "title": "Books",
+      "en": "Books"
+    },
+    {
+      "id": "list_books",
+      "kind": "api",
+      "title": "List books",
+      "en": "List books"
+    },
+    {
+      "id": "get_books",
+      "kind": "api",
+      "title": "Get a book",
+      "en": "Get a book"
+    },
+    {
+      "id": "create_books",
+      "kind": "api",
+      "title": "Create a book",
+      "en": "Create a book"
+    },
+    {
+      "id": "update_books",
+      "kind": "api",
+      "title": "Update a book",
+      "en": "Update a book"
+    },
+    {
+      "id": "delete_books",
+      "kind": "api",
+      "title": "Delete a book",
+      "en": "Delete a book"
+    },
+    {
+      "id": "books_editions",
+      "kind": "api",
+      "title": "List book editions",
+      "en": "List book editions"
+    },
+    {
+      "id": "books_authors",
+      "kind": "api",
+      "title": "List book authors",
+      "en": "List book authors"
+    },
+    {
+      "id": "books_reviews",
+      "kind": "api",
+      "title": "List book reviews",
+      "en": "List book reviews"
+    },
+    {
+      "id": "group_authors",
+      "kind": "chapter",
+      "title": "Authors",
+      "en": "Authors"
+    },
+    {
+      "id": "list_authors",
+      "kind": "api",
+      "title": "List authors",
+      "en": "List authors"
+    },
+    {
+      "id": "get_authors",
+      "kind": "api",
+      "title": "Get an author",
+      "en": "Get an author"
+    },
+    {
+      "id": "create_authors",
+      "kind": "api",
+      "title": "Create an author",
+      "en": "Create an author"
+    },
+    {
+      "id": "update_authors",
+      "kind": "api",
+      "title": "Update an author",
+      "en": "Update an author"
+    },
+    {
+      "id": "delete_authors",
+      "kind": "api",
+      "title": "Delete an author",
+      "en": "Delete an author"
+    },
+    {
+      "id": "authors_books",
+      "kind": "api",
+      "title": "List author books",
+      "en": "List author books"
+    },
+    {
+      "id": "authors_awards",
+      "kind": "api",
+      "title": "List author awards",
+      "en": "List author awards"
+    },
+    {
+      "id": "authors_interviews",
+      "kind": "api",
+      "title": "List author interviews",
+      "en": "List author interviews"
+    },
+    {
+      "id": "group_libraries",
+      "kind": "chapter",
+      "title": "Libraries",
+      "en": "Libraries"
+    },
+    {
+      "id": "list_libraries",
+      "kind": "api",
+      "title": "List libraries",
+      "en": "List libraries"
+    },
+    {
+      "id": "get_libraries",
+      "kind": "api",
+      "title": "Get a library",
+      "en": "Get a library"
+    },
+    {
+      "id": "create_libraries",
+      "kind": "api",
+      "title": "Create a library",
+      "en": "Create a library"
+    },
+    {
+      "id": "update_libraries",
+      "kind": "api",
+      "title": "Update a library",
+      "en": "Update a library"
+    },
+    {
+      "id": "delete_libraries",
+      "kind": "api",
+      "title": "Delete a library",
+      "en": "Delete a library"
+    },
+    {
+      "id": "libraries_shelves",
+      "kind": "api",
+      "title": "List library shelves",
+      "en": "List library shelves"
+    },
+    {
+      "id": "libraries_members",
+      "kind": "api",
+      "title": "List library members",
+      "en": "List library members"
+    },
+    {
+      "id": "libraries_events",
+      "kind": "api",
+      "title": "List library events",
+      "en": "List library events"
+    },
+    {
+      "id": "group_members",
+      "kind": "chapter",
+      "title": "Members",
+      "en": "Members"
+    },
+    {
+      "id": "list_members",
+      "kind": "api",
+      "title": "List members",
+      "en": "List members"
+    },
+    {
+      "id": "get_members",
+      "kind": "api",
+      "title": "Get a member",
+      "en": "Get a member"
+    },
+    {
+      "id": "create_members",
+      "kind": "api",
+      "title": "Create a member",
+      "en": "Create a member"
+    },
+    {
+      "id": "update_members",
+      "kind": "api",
+      "title": "Update a member",
+      "en": "Update a member"
+    },
+    {
+      "id": "delete_members",
+      "kind": "api",
+      "title": "Delete a member",
+      "en": "Delete a member"
+    },
+    {
+      "id": "members_loans",
+      "kind": "api",
+      "title": "List member loans",
+      "en": "List member loans"
+    },
+    {
+      "id": "members_lists",
+      "kind": "api",
+      "title": "List member lists",
+      "en": "List member lists"
+    },
+    {
+      "id": "members_reviews",
+      "kind": "api",
+      "title": "List member reviews",
+      "en": "List member reviews"
+    },
+    {
+      "id": "group_lists",
+      "kind": "chapter",
+      "title": "Reading lists",
+      "en": "Reading lists"
+    },
+    {
+      "id": "list_lists",
+      "kind": "api",
+      "title": "List reading lists",
+      "en": "List reading lists"
+    },
+    {
+      "id": "get_lists",
+      "kind": "api",
+      "title": "Get a list",
+      "en": "Get a list"
+    },
+    {
+      "id": "create_lists",
+      "kind": "api",
+      "title": "Create a list",
+      "en": "Create a list"
+    },
+    {
+      "id": "update_lists",
+      "kind": "api",
+      "title": "Update a list",
+      "en": "Update a list"
+    },
+    {
+      "id": "delete_lists",
+      "kind": "api",
+      "title": "Delete a list",
+      "en": "Delete a list"
+    },
+    {
+      "id": "lists_books",
+      "kind": "api",
+      "title": "List list books",
+      "en": "List list books"
+    },
+    {
+      "id": "lists_followers",
+      "kind": "api",
+      "title": "List list followers",
+      "en": "List list followers"
+    },
+    {
+      "id": "lists_tags",
+      "kind": "api",
+      "title": "List list tags",
+      "en": "List list tags"
+    },
+    {
+      "id": "group_reviews",
+      "kind": "chapter",
+      "title": "Reviews",
+      "en": "Reviews"
+    },
+    {
+      "id": "list_reviews",
+      "kind": "api",
+      "title": "List reviews",
+      "en": "List reviews"
+    },
+    {
+      "id": "get_reviews",
+      "kind": "api",
+      "title": "Get a review",
+      "en": "Get a review"
+    },
+    {
+      "id": "create_reviews",
+      "kind": "api",
+      "title": "Create a review",
+      "en": "Create a review"
+    },
+    {
+      "id": "update_reviews",
+      "kind": "api",
+      "title": "Update a review",
+      "en": "Update a review"
+    },
+    {
+      "id": "delete_reviews",
+      "kind": "api",
+      "title": "Delete a review",
+      "en": "Delete a review"
+    },
+    {
+      "id": "reviews_comments",
+      "kind": "api",
+      "title": "List review comments",
+      "en": "List review comments"
+    },
+    {
+      "id": "reviews_mentions",
+      "kind": "api",
+      "title": "List review mentions",
+      "en": "List review mentions"
+    },
+    {
+      "id": "reviews_votes",
+      "kind": "api",
+      "title": "List review votes",
+      "en": "List review votes"
+    },
+    {
+      "id": "group_categories",
+      "kind": "chapter",
+      "title": "Categories",
+      "en": "Categories"
+    },
+    {
+      "id": "list_categories",
+      "kind": "api",
+      "title": "List categories",
+      "en": "List categories"
+    },
+    {
+      "id": "get_categories",
+      "kind": "api",
+      "title": "Get a category",
+      "en": "Get a category"
+    },
+    {
+      "id": "create_categories",
+      "kind": "api",
+      "title": "Create a category",
+      "en": "Create a category"
+    },
+    {
+      "id": "update_categories",
+      "kind": "api",
+      "title": "Update a category",
+      "en": "Update a category"
+    },
+    {
+      "id": "delete_categories",
+      "kind": "api",
+      "title": "Delete a category",
+      "en": "Delete a category"
+    },
+    {
+      "id": "categories_books",
+      "kind": "api",
+      "title": "List category books",
+      "en": "List category books"
+    },
+    {
+      "id": "categories_authors",
+      "kind": "api",
+      "title": "List category authors",
+      "en": "List category authors"
+    },
+    {
+      "id": "categories_topics",
+      "kind": "api",
+      "title": "List category topics",
+      "en": "List category topics"
+    },
+    {
+      "id": "group_webhooks",
+      "kind": "chapter",
+      "title": "Webhooks",
+      "en": "Webhooks"
+    },
+    {
+      "id": "list_webhooks",
+      "kind": "api",
+      "title": "List webhooks",
+      "en": "List webhooks"
+    },
+    {
+      "id": "get_webhooks",
+      "kind": "api",
+      "title": "Get a webhook",
+      "en": "Get a webhook"
+    },
+    {
+      "id": "create_webhooks",
+      "kind": "api",
+      "title": "Create a webhook",
+      "en": "Create a webhook"
+    },
+    {
+      "id": "update_webhooks",
+      "kind": "api",
+      "title": "Update a webhook",
+      "en": "Update a webhook"
+    },
+    {
+      "id": "delete_webhooks",
+      "kind": "api",
+      "title": "Delete a webhook",
+      "en": "Delete a webhook"
+    },
+    {
+      "id": "webhooks_events",
+      "kind": "api",
+      "title": "List webhook events",
+      "en": "List webhook events"
+    },
+    {
+      "id": "webhooks_deliveries",
+      "kind": "api",
+      "title": "List webhook deliveries",
+      "en": "List webhook deliveries"
+    },
+    {
+      "id": "webhooks_attempts",
+      "kind": "api",
+      "title": "List webhook attempts",
+      "en": "List webhook attempts"
+    }
+  ]
+}

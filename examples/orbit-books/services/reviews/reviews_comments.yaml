@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: reviews_comments
+name: List review comments
+service: reviews
+protocol: http
+description: List review comments in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/reviews/{id}/comments"
+  params:
+    id: review_101
+  query:
+  - name: limit
+    value: '20'
+    type: integer
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    data:
+    - id: comments_001
+    nextCursor: null

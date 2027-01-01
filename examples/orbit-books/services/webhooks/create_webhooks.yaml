@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: create_webhooks
+name: Create a webhook
+service: webhooks
+protocol: http
+description: Create a webhook in the Orbit Books catalog.
+request:
+  method: POST
+  path: "/v1/webhooks"
+  mode: json
+  body: |-
+    {
+      "name": "Catalog events"
+    }
+responses:
+- status: 201
+  mediaType: application/json
+  mock: true
+  body:
+    id: webhook_101
+    name: Catalog events

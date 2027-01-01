@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: get_reviews
+name: Get a review
+service: reviews
+protocol: http
+description: Get a review in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/reviews/{id}"
+  params:
+    id: review_101
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: review_101
+    name: A luminous debut

@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: update_webhooks
+name: Update a webhook
+service: webhooks
+protocol: http
+description: Update a webhook in the Orbit Books catalog.
+request:
+  method: PATCH
+  path: "/v1/webhooks/{id}"
+  params:
+    id: webhook_101
+  mode: json
+  body: |-
+    {
+      "name": "Catalog events"
+    }
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: webhook_101
+    name: Catalog events

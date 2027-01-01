@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: get_categories
+name: Get a category
+service: categories
+protocol: http
+description: Get a category in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/categories/{id}"
+  params:
+    id: category_101
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: category_101
+    name: Astronomy

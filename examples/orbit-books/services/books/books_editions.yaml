@@ -1,0 +1,24 @@
+kind: Operation
+format: 1
+id: books_editions
+name: List book editions
+service: books
+protocol: http
+description: List book editions in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/books/{id}/editions"
+  params:
+    id: bk_103
+  query:
+  - name: limit
+    value: '20'
+    type: integer
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    data:
+    - id: editions_001
+    nextCursor: null

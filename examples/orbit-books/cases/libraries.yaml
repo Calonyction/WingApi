@@ -1,0 +1,14 @@
+kind: Case
+format: 1
+id: case_libraries
+name: Check libraries
+operationRef: list_libraries
+query:
+- name: limit
+  value: '20'
+  type: integer
+assert:
+- target: status
+  equals: 200
+- target: "$.data"
+  exists: true

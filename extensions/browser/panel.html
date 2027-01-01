@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>Wapi</title>
+<style>
+  :root { color-scheme: light dark; font: 14px system-ui; }
+  main { max-width: 650px; padding: 20px; margin: auto; }
+  h2 { font-size: 17px; }
+  form { display: flex; gap: 8px; margin: 16px 0; }
+  input, button { font: inherit; padding: 8px 12px; border-radius: 6px; }
+  input { flex: 1; min-width: 100px; border: 1px solid #8888; }
+  button { border: 0; background: #2162d1; color: white; cursor: pointer; }
+  output { font: 13px monospace; overflow-wrap: anywhere; }
+  p { opacity: .75; line-height: 1.65; }
+</style>
+<main>
+  <h2>Wapi · 浏览器抓包</h2>
+  <p>在 Wapi 抓包扩展中选择「浏览器」，启动后粘贴配对地址。只记录当前开发者工具窗口中指定来源的新请求。</p>
+  <form>
+    <input aria-label="配对地址" placeholder="粘贴本机配对地址" autocomplete="off" type="password" required>
+    <button>开始</button>
+  </form>
+  <output aria-live="polite">未连接</output>
+</main>
+<script src="panel.js"></script>
+</html>

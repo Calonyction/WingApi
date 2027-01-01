@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: delete_authors
+name: Delete an author
+service: authors
+protocol: http
+description: Delete an author in the Orbit Books catalog.
+request:
+  method: DELETE
+  path: "/v1/authors/{id}"
+  params:
+    id: author_101
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    deleted: true
+    id: author_101

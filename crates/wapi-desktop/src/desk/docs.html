@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="__WAPI_LANG__">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Wapi · {{接口文档}}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#19293f;font:15px/1.65 system-ui,sans-serif;display:grid;grid-template-columns:310px 1fr}aside{background:#f5f8fc;border-right:1px solid #dae3ef;height:100vh;position:sticky;top:0;padding:24px 18px;overflow:auto}
+main{padding:5vh 6vw;min-width:0;max-width:1150px}h1{font-size:30px;margin:.4em 0}h2{font-size:17px;margin:28px 0 8px}strong{font-size:19px}small,b{color:#225dc7}small{letter-spacing:1px}article{white-space:pre-wrap}input,a,pre,button{padding:10px 12px;border-radius:8px}a{display:block;color:inherit;text-decoration:none;margin:2px 0}a:hover,a.active{background:#e2edff}input,button{font:inherit;border:1px solid #d2ddea;background:white;color:#224875;cursor:pointer}input{width:100%;margin:18px 0;cursor:text}pre{white-space:pre-wrap;background:#f0f5fc;color:#1a4673}table{border-collapse:collapse;width:100%;table-layout:fixed}td,th{text-align:left;border-bottom:1px solid #e3ebf4;padding:9px 6px}th,p{color:#506986}body,pre{overflow-wrap:anywhere}
+aside{display:flex;flex-direction:column}
+nav{position:relative;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+blockquote{margin:12px 0;padding:10px 14px;background:#f0f5fc;border-left:3px solid #225dc7}article{margin:6px 0}
+nav a{font-size:14px}nav a span{display:block;color:#546b89;font:12px/1.6 monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:720px){body{display:block}aside{position:static;height:max(270px,32vh);padding-block:12px}input{margin-block:10px}main{padding:20px}}
+</style>
+<aside><small>WAPI　/　{{接口文档}}</small><div><strong></strong></div>
+<input type="search" placeholder="{{搜索名称、方法或路径}}" aria-label="{{搜索接口}}">
+<small aria-live="polite" id="total"></small>
+<nav></nav></aside>
+<main></main>
+<script id="catalog" type="application/json">__WAPI_DATA__</script>
+<!--WAPI_DETAILS-->
+<script>
+const $=selector=>document.querySelector(selector);
+const nav=$("nav"), main=$("main"), search=$("input");
+const [project,entries,keys]=JSON.parse($("#catalog").textContent);
+$("#catalog").remove();
+$("strong").textContent=project;
+document.title=project+" · {{接口文档}}";
+function add(parent,tag,text){
+  const el=document.createElement(tag);
+  el.textContent=text??"";
+  parent.append(el);
+  return el;
+}
+// 路由查找不扫描目录。搜索文本在第一次查询时分批建立，后续只筛选已有命中项。
+const byId=new Map();
+const links=entries.map(([id,name,method,path],i)=>{
+  byId.set(id,i);
+  const a=add(nav,"a");
+  a.href="#"+encodeURIComponent(id);
+  add(a,"b",method+"　");
+  a.append(name);
+  add(a,"span",path);
+  return a;
+});
+const textIndex=[];
+let matches=null, lastTerm="", queryVersion=0, selected=-1, currentRequest;
+function reveal(){
+  const a=links[selected];
+  if(a?.isConnected && (a.offsetTop<nav.scrollTop || a.offsetTop+a.offsetHeight>nav.scrollTop+nav.clientHeight)){
+    nav.scrollTop=a.offsetTop-(nav.clientHeight-a.offsetHeight)/2;
+  }
+}
+function list(){
+  nav.replaceChildren();
+  for(const pos of matches??links.keys())nav.append(links[pos]);
+  $("#total").textContent=matches?.length===0?"{{无匹配接口}}":"";
+  if(matches===null)reveal();else nav.scrollTop=0;
+}
+function filter(term,version){
+  const base=lastTerm && term.startsWith(lastTerm)?matches:null;
+  const n=base===null?entries.length:base.length;
+  let i=0;
+  const found=[];
+  function batch(){
+    if(version!==queryVersion)return;
+    const end=Math.min(n,i+2000);
+    for(;i<end;i++){
+      const pos=base===null?i:base[i];
+      const d=entries[pos];
+      const text=textIndex[pos]??=([d[1],d[4],d[5],d[2],d[3]].join(" ").toLowerCase());
+      if(text.includes(term))found.push(pos);
+    }
+    if(i<n){setTimeout(batch,0);return}
+    matches=found;
+    lastTerm=term;
+    list();
+  }
+  batch();
+}
+let timer;
+search.oninput=()=>{
+  clearTimeout(timer);
+  const term=search.value.trim().toLowerCase(), version=++queryVersion;
+  if(!term){
+    matches=null;
+    lastTerm="";
+    list();
+  }else{
+    timer=setTimeout(()=>filter(term,version),75);
+  }
+};
+
+function showDetail(d){
+  if(d.blocks){
+    for(const {kind,value} of d.blocks){
+      if(kind==="table" || kind==="fields"){
+        const rows=kind==="fields" ? [
+          ["{{名称}}","{{类型}}","{{必填}}","{{描述}}"],
+          ...value.map(f=>[f.name,f.ty,f.required==null?"—":f.required?"{{是}}":"{{否}}",f.description])
+        ] : value;
+        if(rows.length===1 && kind==="fields")continue;
+        const table=add(main,"table");
+        rows.forEach((cells,i)=>{
+          const row=add(table,"tr");
+          for(const cell of cells)add(row,i?"td":"th",cell);
+        });
+      }else{
+        const tag={heading:"h2",text:"article",quote:"blockquote",code:"pre"}[kind];
+        if(tag)add(main,tag,value);
+      }
+    }
+    return;
+  }
+  add(main,"article",d.description);
+  if(d.fields.length){
+    add(main,"h2","{{请求参数}}");
+    const table=add(main,"table");
+    const head=add(table,"tr");
+    for(const label of ["{{位置}}","{{名称}}","{{类型}}","{{必填}}"])add(head,"th",label);
+    for(const [where,key,type,required] of d.fields){
+      const row=add(table,"tr");
+      for(const value of [where,key,type||"text",required?"{{是}}":"{{否}}"])add(row,"td",value);
+    }
+  }
+  function schema(title,v){
+    add(main,"h2",title);
+    if(Object.keys(v).length)add(main,"pre",JSON.stringify(v,null,2));
+  }
+  if(d.mode||Object.keys(d.request).length)schema("{{请求正文}}　"+d.mode,d.request);
+  for(const r of d.responses)schema(["{{响应}}",r.status,r.media].filter(Boolean).join("　"),r.schema);
+}
+
+async function draw(){
+  currentRequest?.abort();
+  const controller=currentRequest=new AbortController();
+  main.replaceChildren();
+  if(!entries.length)return add(main,"h1","{{暂无已保存的接口}}");
+  links[selected]?.classList.remove("active");
+  selected=byId.get(location.hash.slice(1))??0;
+  links[selected].classList.add("active");
+  reveal();
+  const [,name,method,path,collection,folder,index]=entries[selected];
+  add(main,"small",[collection,folder].filter(Boolean).join(" / "));
+  add(main,"h1",name);
+  add(main,"pre",method+"  "+path);
+  window.scrollTo(0,0);
+  const status=add(main,"p","{{正在加载详情…}}");
+  try{
+    const inline=$("#d"+index);
+    let detail;
+    if(inline)detail=JSON.parse(inline.textContent);
+    else{
+      const response=await fetch("details/"+keys[index]+".json",{signal:controller.signal});
+      if(!response.ok)throw Error();
+      detail=await response.json();
+    }
+    if(controller.signal.aborted)return;
+    showDetail(detail);
+    status.remove();
+  }catch{
+    if(controller.signal.aborted)return;
+    status.textContent="{{详情加载失败。请刷新文档，或检查站点的 details 目录。}}";
+    add(main,"button","{{重试}}").onclick=draw;
+  }
+}
+window.onhashchange=draw;
+draw();
+</script>
+</html>

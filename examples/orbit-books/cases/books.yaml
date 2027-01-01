@@ -1,0 +1,26 @@
+kind: Case
+format: 1
+id: case_books
+name: Check books
+operationRef: list_books
+query:
+- name: subject
+  value: astronomy
+  type: string
+- name: language
+  value: en
+  type: string
+- name: available
+  value: 'true'
+  type: string
+- name: sort
+  value: "-year"
+  type: string
+- name: limit
+  value: '3'
+  type: integer
+assert:
+- target: status
+  equals: 200
+- target: "$.data"
+  exists: true

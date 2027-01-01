@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: create_members
+name: Create a member
+service: members
+protocol: http
+description: Create a member in the Orbit Books catalog.
+request:
+  method: POST
+  path: "/v1/members"
+  mode: json
+  body: |-
+    {
+      "name": "Reader One"
+    }
+responses:
+- status: 201
+  mediaType: application/json
+  mock: true
+  body:
+    id: member_101
+    name: Reader One

@@ -1,0 +1,19 @@
+kind: Operation
+format: 1
+id: delete_books
+name: Delete a book
+service: books
+protocol: http
+description: Delete a book in the Orbit Books catalog.
+request:
+  method: DELETE
+  path: "/v1/books/{id}"
+  params:
+    id: bk_103
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    deleted: true
+    id: bk_103

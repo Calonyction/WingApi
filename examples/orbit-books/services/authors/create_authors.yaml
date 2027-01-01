@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: create_authors
+name: Create an author
+service: authors
+protocol: http
+description: Create an author in the Orbit Books catalog.
+request:
+  method: POST
+  path: "/v1/authors"
+  mode: json
+  body: |-
+    {
+      "name": "Mira Vale"
+    }
+responses:
+- status: 201
+  mediaType: application/json
+  mock: true
+  body:
+    id: author_101
+    name: Mira Vale

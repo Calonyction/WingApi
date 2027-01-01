@@ -1,0 +1,10 @@
+kind: Case
+format: 1
+id: case_editions_ok
+operationRef: op_library_editions
+query:
+  - {name: libraryId, value: "10001"}
+  - {name: locale, value: "zh-CN"}
+assert:
+  - {target: status, equals: 200}
+  - {target: "$.data.editionCount", exists: true}

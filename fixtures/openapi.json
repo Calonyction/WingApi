@@ -1,0 +1,7 @@
+{
+  "openapi":"3.1.0","info":{"title":"本地示例","version":"1.0.0"},
+  "paths":{
+    "/demo/catalog/editions":{"get":{"summary":"版本列表","responses":{"200":{"description":"成功"}}}},
+    "/demo/library/profile":{"get":{"summary":"图书信息","responses":{"200":{"description":"成功"}}}}
+  }
+}

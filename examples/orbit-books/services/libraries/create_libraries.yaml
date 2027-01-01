@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: create_libraries
+name: Create a library
+service: libraries
+protocol: http
+description: Create a library in the Orbit Books catalog.
+request:
+  method: POST
+  path: "/v1/libraries"
+  mode: json
+  body: |-
+    {
+      "name": "East Observatory"
+    }
+responses:
+- status: 201
+  mediaType: application/json
+  mock: true
+  body:
+    id: library_101
+    name: East Observatory

@@ -1,0 +1,169 @@
+{
+  "id": "catalog",
+  "title": "Orbit Catalog API",
+  "en": "Orbit Catalog API",
+  "entries": [
+    {
+      "id": "group_books",
+      "kind": "chapter",
+      "title": "Books",
+      "en": "Books"
+    },
+    {
+      "id": "list_books",
+      "kind": "api",
+      "title": "List books",
+      "en": "List books"
+    },
+    {
+      "id": "get_books",
+      "kind": "api",
+      "title": "Get a book",
+      "en": "Get a book"
+    },
+    {
+      "id": "create_books",
+      "kind": "api",
+      "title": "Create a book",
+      "en": "Create a book"
+    },
+    {
+      "id": "update_books",
+      "kind": "api",
+      "title": "Update a book",
+      "en": "Update a book"
+    },
+    {
+      "id": "delete_books",
+      "kind": "api",
+      "title": "Delete a book",
+      "en": "Delete a book"
+    },
+    {
+      "id": "books_editions",
+      "kind": "api",
+      "title": "List book editions",
+      "en": "List book editions"
+    },
+    {
+      "id": "books_authors",
+      "kind": "api",
+      "title": "List book authors",
+      "en": "List book authors"
+    },
+    {
+      "id": "books_reviews",
+      "kind": "api",
+      "title": "List book reviews",
+      "en": "List book reviews"
+    },
+    {
+      "id": "group_authors",
+      "kind": "chapter",
+      "title": "Authors",
+      "en": "Authors"
+    },
+    {
+      "id": "list_authors",
+      "kind": "api",
+      "title": "List authors",
+      "en": "List authors"
+    },
+    {
+      "id": "get_authors",
+      "kind": "api",
+      "title": "Get an author",
+      "en": "Get an author"
+    },
+    {
+      "id": "create_authors",
+      "kind": "api",
+      "title": "Create an author",
+      "en": "Create an author"
+    },
+    {
+      "id": "update_authors",
+      "kind": "api",
+      "title": "Update an author",
+      "en": "Update an author"
+    },
+    {
+      "id": "delete_authors",
+      "kind": "api",
+      "title": "Delete an author",
+      "en": "Delete an author"
+    },
+    {
+      "id": "authors_books",
+      "kind": "api",
+      "title": "List author books",
+      "en": "List author books"
+    },
+    {
+      "id": "authors_awards",
+      "kind": "api",
+      "title": "List author awards",
+      "en": "List author awards"
+    },
+    {
+      "id": "authors_interviews",
+      "kind": "api",
+      "title": "List author interviews",
+      "en": "List author interviews"
+    },
+    {
+      "id": "group_libraries",
+      "kind": "chapter",
+      "title": "Libraries",
+      "en": "Libraries"
+    },
+    {
+      "id": "list_libraries",
+      "kind": "api",
+      "title": "List libraries",
+      "en": "List libraries"
+    },
+    {
+      "id": "get_libraries",
+      "kind": "api",
+      "title": "Get a library",
+      "en": "Get a library"
+    },
+    {
+      "id": "create_libraries",
+      "kind": "api",
+      "title": "Create a library",
+      "en": "Create a library"
+    },
+    {
+      "id": "update_libraries",
+      "kind": "api",
+      "title": "Update a library",
+      "en": "Update a library"
+    },
+    {
+      "id": "delete_libraries",
+      "kind": "api",
+      "title": "Delete a library",
+      "en": "Delete a library"
+    },
+    {
+      "id": "libraries_shelves",
+      "kind": "api",
+      "title": "List library shelves",
+      "en": "List library shelves"
+    },
+    {
+      "id": "libraries_members",
+      "kind": "api",
+      "title": "List library members",
+      "en": "List library members"
+    },
+    {
+      "id": "libraries_events",
+      "kind": "api",
+      "title": "List library events",
+      "en": "List library events"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+kind: Operation
+format: 1
+id: get_books
+name: Get a book
+service: books
+protocol: http
+description: Get a book in the Orbit Books catalog.
+request:
+  method: GET
+  path: "/v1/books/{id}"
+  params:
+    id: bk_103
+responses:
+- status: 200
+  mediaType: application/json
+  mock: true
+  body:
+    id: bk_103
+    title: The Quiet Orbit
+    author: Mira Vale
+    year: 2025
+    available: true
