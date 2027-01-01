@@ -1044,7 +1044,8 @@ impl Library {
     }
 
     fn header(&mut self, ui: &mut Ui<'_>, action: &mut Option<Action>) {
-        let width = ui.available_width();
+        let right = shell::title_right(ui, 350.);
+        let width = ui.available_width() - right;
         let current = self
             .tabs
             .iter()
@@ -1058,7 +1059,8 @@ impl Library {
         ui.row()
             .w_fill()
             .h(48)
-            .px(13)
+            .pl(13)
+            .pr(right + 13.)
             .gap(4)
             .items_center()
             .drag_window()

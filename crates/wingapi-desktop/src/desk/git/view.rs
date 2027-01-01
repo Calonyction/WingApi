@@ -423,6 +423,7 @@ impl Panel {
     ) {
         let t = ui.theme();
         let inset = (ui.title_bar_insets().left - visible).max(8.);
+        let right = crate::desk::shell::title_right(ui, 430.);
         self.filter_bar(ui, Scope::Diff);
         let Some(c) = &mut self.compare else { return };
         let jump_key = self.jump.take();
@@ -449,7 +450,7 @@ impl Panel {
             .w_fill()
             .items_center()
             .pl(inset)
-            .pr(8)
+            .pr(right + 8.)
             .gap(5)
             .drag_window()
             .children(|ui| {
@@ -779,6 +780,7 @@ impl Panel {
         busy: bool,
     ) {
         let t = ui.theme();
+        let inset = if self.full { ui.title_bar_insets() } else { Default::default() };
         let max = ui.window_size().1 - 38.;
         let height = if self.full {
             max
@@ -833,7 +835,8 @@ impl Panel {
                         ui.row()
                             .h(32)
                             .w_fill()
-                            .px(9)
+                            .pl(inset.left + 9.)
+                            .pr(inset.right + 9.)
                             .gap(5)
                             .items_center()
                             .children(|ui| {

@@ -782,9 +782,9 @@ dependencies = [
 
 [[package]]
 name = "cpui"
-version = "0.4.3"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0b3466031864764c2d591821e232f716909dae43a9414613b539726e42946acc"
+checksum = "b0a645f17282ff28dcaed9b23f9ed1ae43d1d9c2de7aae25468d0b28a1b1ca2c"
 dependencies = [
  "accesskit",
  "accesskit_winit",
@@ -815,15 +815,15 @@ dependencies = [
 
 [[package]]
 name = "cpui-icons"
-version = "0.4.3"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d51f0c7bf121307a9761bd66107007fc58ffd8332cd782adc6ea844f892b99c"
+checksum = "0106dcb72a9e76626f2311afea8c0c87900371e1bbfb5317661c38d9e8d1bf6a"
 
 [[package]]
 name = "cpui-render"
-version = "0.4.3"
+version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "522fc3fc1aad4958923f488980df9aeb12c99b725cd1add91ab55faf0629104d"
+checksum = "5891e64ef429becf48aef97e26aa7ba28f3aff24f43b7123f6e5f7e08a13b0bd"
 dependencies = [
  "fontconfig",
  "harfrust",
@@ -1134,6 +1134,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
+name = "fixedbitset"
+version = "0.5.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5905ec755cc8386d7928353e4d356d2be3e89e81e5ca01fe630a1ca4d08dc175"
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1142,6 +1148,17 @@ dependencies = [
  "crc32fast",
  "miniz_oxide 0.9.1",
  "zlib-rs",
+]
+
+[[package]]
+name = "flume"
+version = "0.11.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da0e4dd2a88388a1f4ccc7c9ce104604dab68d9f408dc34cd45823d5a9069095"
+dependencies = [
+ "futures-core",
+ "futures-sink",
+ "spin",
 ]
 
 [[package]]
@@ -1883,6 +1900,15 @@ name = "litemap"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "47d9d19d1d6efa0109d2f65ff4c85cddd50bd572e5a00127ab10987290bcefae"
+
+[[package]]
+name = "lock_api"
+version = "0.4.14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "224399e74b87b5f3557511d98dff8b14089b3dadafcab6bb93eab67d3aace965"
+dependencies = [
+ "scopeguard",
+]
 
 [[package]]
 name = "log"
@@ -3119,6 +3145,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "rumqttc"
+version = "0.25.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0feff8d882bff0b2fddaf99355a10336d43dd3ed44204f85ece28cf9626ab519"
+dependencies = [
+ "bytes",
+ "fixedbitset",
+ "flume",
+ "futures-util",
+ "log",
+ "rustls-native-certs",
+ "rustls-pemfile",
+ "rustls-webpki 0.102.8",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-rustls",
+ "tokio-stream",
+ "tokio-util",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "2.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3168,7 +3215,7 @@ dependencies = [
  "once_cell",
  "ring",
  "rustls-pki-types",
- "rustls-webpki",
+ "rustls-webpki 0.103.17",
  "subtle",
  "zeroize",
 ]
@@ -3186,6 +3233,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "rustls-pemfile"
+version = "2.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dce314e5fee3f39953d46bb63bb8a46d40c2f8fb7cc5a3b6cab2bde9721d6e50"
+dependencies = [
+ "rustls-pki-types",
+]
+
+[[package]]
 name = "rustls-pki-types"
 version = "1.16.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3193,6 +3249,17 @@ checksum = "102f35f7de7b06d8c61f1cff6592f5253e0dea431c74867aad5dfd70f44663fb"
 dependencies = [
  "web-time",
  "zeroize",
+]
+
+[[package]]
+name = "rustls-webpki"
+version = "0.102.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "64ca1bc8749bd4cf37b5ce386cc146580777b4e8572c7b97baf22c83f444bee9"
+dependencies = [
+ "ring",
+ "rustls-pki-types",
+ "untrusted",
 ]
 
 [[package]]
@@ -3580,6 +3647,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "spin"
+version = "0.9.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
+dependencies = [
+ "lock_api",
+]
+
+[[package]]
 name = "spki"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3838,6 +3914,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c9cc2678c2cdd569ef8215e2afd7954ada2ae20b4fdd2c5fe6139a3b02d105db"
 dependencies = [
  "rustls",
+ "tokio",
+]
+
+[[package]]
+name = "tokio-stream"
+version = "0.1.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a3d06f0b082ba57c26b79407372e57cf2a1e28124f78e9479fe80322cf53420b"
+dependencies = [
+ "futures-core",
+ "pin-project-lite",
  "tokio",
 ]
 
@@ -4130,144 +4217,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec4cdd0dd910afe868b7ef477227d8d538b46b3075031afee8a9f2acb0a2ed0b"
 dependencies = [
  "try-lock",
-]
-
-[[package]]
-name = "wingapi-app"
-version = "0.1.4"
-dependencies = [
- "aes",
- "base64 0.22.1",
- "bytes",
- "cbc",
- "ecb",
- "flate2",
- "futures-util",
- "h2",
- "hmac",
- "http",
- "keyring-core",
- "libc",
- "md-5",
- "protox",
- "rappct",
- "regex",
- "reqwest",
- "ring",
- "rquickjs",
- "rsa",
- "rustls-native-certs",
- "seccompiler",
- "secret-service",
- "security-framework",
- "serde",
- "serde_json",
- "sha1",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "url",
- "wingapi-domain",
- "wingapi-git",
- "wingapi-http",
- "wingapi-workspace",
- "windows-native-keyring-store",
-]
-
-[[package]]
-name = "wingapi-cli"
-version = "0.1.4"
-dependencies = [
- "notify",
- "serde_json",
- "uds_windows",
- "wingapi-app",
- "wingapi-domain",
-]
-
-[[package]]
-name = "wingapi-desktop"
-version = "0.1.4"
-dependencies = [
- "bytes",
- "cc",
- "cpui",
- "cpui-render",
- "flate2",
- "futures-util",
- "h2",
- "http",
- "notify",
- "objc2 0.6.5",
- "png",
- "ring",
- "security-framework",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "url",
- "wingapi-app",
- "wingapi-domain",
- "wingapi-git",
-]
-
-[[package]]
-name = "wingapi-domain"
-version = "0.1.4"
-dependencies = [
- "serde",
- "serde_json",
- "url",
- "uuid",
-]
-
-[[package]]
-name = "wingapi-git"
-version = "0.1.4"
-dependencies = [
- "serde_json",
- "serde_yaml_ng",
- "wingapi-domain",
- "wingapi-workspace",
-]
-
-[[package]]
-name = "wingapi-http"
-version = "0.1.4"
-dependencies = [
- "base64 0.22.1",
- "bytes",
- "der",
- "futures-util",
- "http-body-util",
- "hyper",
- "hyper-util",
- "reqwest",
- "rustls-pki-types",
- "serde",
- "serde_json",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tower",
- "url",
- "wingapi-domain",
- "zeroize",
-]
-
-[[package]]
-name = "wingapi-workspace"
-version = "0.1.4"
-dependencies = [
- "oneyaml",
- "rustix 1.1.7",
- "serde",
- "serde_json",
- "serde_yaml_ng",
- "wingapi-domain",
 ]
 
 [[package]]
@@ -4743,6 +4692,145 @@ name = "windows_x86_64_msvc"
 version = "0.52.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
+
+[[package]]
+name = "wingapi-app"
+version = "0.1.4"
+dependencies = [
+ "aes",
+ "base64 0.22.1",
+ "bytes",
+ "cbc",
+ "ecb",
+ "flate2",
+ "futures-util",
+ "h2",
+ "hmac",
+ "http",
+ "keyring-core",
+ "libc",
+ "md-5",
+ "protox",
+ "rappct",
+ "regex",
+ "reqwest",
+ "ring",
+ "rquickjs",
+ "rsa",
+ "rumqttc",
+ "rustls-native-certs",
+ "seccompiler",
+ "secret-service",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "sha1",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "url",
+ "windows-native-keyring-store",
+ "wingapi-domain",
+ "wingapi-git",
+ "wingapi-http",
+ "wingapi-workspace",
+]
+
+[[package]]
+name = "wingapi-cli"
+version = "0.1.4"
+dependencies = [
+ "notify",
+ "serde_json",
+ "uds_windows",
+ "wingapi-app",
+ "wingapi-domain",
+]
+
+[[package]]
+name = "wingapi-desktop"
+version = "0.1.4"
+dependencies = [
+ "bytes",
+ "cc",
+ "cpui",
+ "cpui-render",
+ "flate2",
+ "futures-util",
+ "h2",
+ "http",
+ "notify",
+ "objc2 0.6.5",
+ "png",
+ "ring",
+ "security-framework",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "url",
+ "wingapi-app",
+ "wingapi-domain",
+ "wingapi-git",
+]
+
+[[package]]
+name = "wingapi-domain"
+version = "0.1.4"
+dependencies = [
+ "serde",
+ "serde_json",
+ "url",
+ "uuid",
+]
+
+[[package]]
+name = "wingapi-git"
+version = "0.1.4"
+dependencies = [
+ "serde_json",
+ "serde_yaml_ng",
+ "wingapi-domain",
+ "wingapi-workspace",
+]
+
+[[package]]
+name = "wingapi-http"
+version = "0.1.4"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "der",
+ "futures-util",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "reqwest",
+ "rustls-pki-types",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tower",
+ "url",
+ "wingapi-domain",
+ "zeroize",
+]
+
+[[package]]
+name = "wingapi-workspace"
+version = "0.1.4"
+dependencies = [
+ "oneyaml",
+ "rustix 1.1.7",
+ "serde",
+ "serde_json",
+ "serde_yaml_ng",
+ "wingapi-domain",
+]
 
 [[package]]
 name = "winit"

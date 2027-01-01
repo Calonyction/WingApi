@@ -119,6 +119,17 @@ pub(super) struct TabBar {
     pub active: usize,
 }
 
+// 窗口按钮位于右侧时预留其实际宽度，窄面板将工具栏移到按钮下方。
+pub(super) fn title_right(ui: &mut Ui<'_>, min_width: f32) -> f32 {
+    let inset = ui.title_bar_insets();
+    if inset.right > 0. && ui.available_width() - inset.right < min_width {
+        ui.row().w_fill().h(inset.height).drag_window().children(|_| {});
+        0.
+    } else {
+        inset.right
+    }
+}
+
 impl TabBar {
     pub(super) fn show<T>(
         self,
@@ -1307,7 +1318,8 @@ impl Desk {
         let t = ui.theme();
         let inset = (ui.title_bar_insets().left - visible).max(7.);
         let capture = self.extensions.capture_view != CaptureView::Closed;
-        let tab_space = width - inset - if capture { 104. } else { 0. };
+        let right = title_right(ui, if capture { 530. } else { 430. });
+        let tab_space = width - inset - right - if capture { 104. } else { 0. };
         let compact = tab_space < 490.;
         let bar = TabBar {
             available: tab_space - 332.,
@@ -1320,7 +1332,7 @@ impl Desk {
             .w_fill()
             .h(BAR)
             .pl(inset)
-            .pr(9)
+            .pr(right + 9.)
             .gap(4)
             .items_center()
             .drag_window()

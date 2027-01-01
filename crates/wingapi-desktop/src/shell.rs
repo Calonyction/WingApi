@@ -193,7 +193,8 @@ impl Studio {
         let inset = ui.title_bar_insets().left;
         let collapsed = visible < 1.;
         let project = &mut self.projects[self.project];
-        let space = ui.window_size().0 - visible - if collapsed { inset + 185. } else { 170. };
+        let right = ui.title_bar_insets().right;
+        let space = ui.window_size().0 - right - visible - if collapsed { inset + 185. } else { 170. };
         let count = (space / 125.).floor().max(1.) as usize;
         let pos = project
             .tabs
@@ -208,7 +209,7 @@ impl Studio {
             .w_fill()
             .h(BAR)
             .pl((inset - visible).max(7.))
-            .pr(9)
+            .pr(right + 9.)
             .items_center()
             .gap(4)
             .drag_window()

@@ -16,7 +16,7 @@ tempfile = "3"
 wingapi-domain.workspace = true
 wingapi-app.workspace = true
 cpui.workspace = true
-cpui-render = "=0.4.3"
+cpui-render = "=0.5.0"
 tokio.workspace = true
 url.workspace = true
 notify = { version = "8.2", default-features = false, features = ["macos_fsevent"] }

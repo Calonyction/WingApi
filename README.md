@@ -48,6 +48,14 @@ Use either the desktop app or the CLI to send `GET /v1/books` to a local mock se
 2. In **Extensions**, enable and open **Local Mock**. Set the port to `8787` and select **Start Mock**.
 3. Return to the workspace and select **Send**. Expect HTTP `200` and `The Quiet Orbit` as the first title in the response.
 
+In the desktop source build, click **+ (New or import)** in the sidebar and choose a protocol.
+
+- **SSE** adds `Accept: text/event-stream` to GET or POST requests. Supply headers and query parameters as JSON objects with string values. Ordinary HTTP requests also detect event streams.
+- **Socket.IO** connects directly over WebSocket to v3/v4 servers. Enter the server URL with any query parameters, set Path and Namespace separately, then send a text or JSON event. Enable ACK to request a reply. HTTP polling and binary events are not supported.
+- **MQTT** supports 3.1.1 and 5.0 over `mqtt://` or `mqtts://`. Subscribe to a filter such as `books/+` and publish to a topic such as `books/new`. Set QoS 0, 1 or 2 separately for each operation.
+
+Switching protocols or returning to the workspace closes the connection. Socket.IO and MQTT retry up to five times after a connection drops. MQTT restores confirmed subscriptions. Both keep the last 200 entries and show how many previews were skipped during bursts while continuing to handle heartbeats and acknowledgements.
+
 ### Command line
 
 The desktop package includes the CLI. Run both commands from the repository root. If `wingapi` isn’t on your `PATH`, substitute the [installed executable path](docs/releases.md) or the [local build path](#run-from-source).

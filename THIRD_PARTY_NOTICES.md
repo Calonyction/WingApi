@@ -87,9 +87,9 @@ This inventory covers the registry packages resolved in [Cargo.lock](Cargo.lock)
 | [core_detect](https://crates.io/crates/core_detect/1.0.0) | 1.0.0 | MIT/Apache-2.0 |
 | [cpubits](https://crates.io/crates/cpubits/0.1.1) | 0.1.1 | MIT OR Apache-2.0 |
 | [cpufeatures](https://crates.io/crates/cpufeatures/0.3.2) | 0.3.2 | MIT OR Apache-2.0 |
-| [cpui](https://crates.io/crates/cpui/0.4.3) | 0.4.3 | Apache-2.0 |
-| [cpui-icons](https://crates.io/crates/cpui-icons/0.4.3) | 0.4.3 | Apache-2.0 |
-| [cpui-render](https://crates.io/crates/cpui-render/0.4.3) | 0.4.3 | Apache-2.0 |
+| [cpui](https://crates.io/crates/cpui/0.5.0) | 0.5.0 | Apache-2.0 |
+| [cpui-icons](https://crates.io/crates/cpui-icons/0.5.0) | 0.5.0 | Apache-2.0 |
+| [cpui-render](https://crates.io/crates/cpui-render/0.5.0) | 0.5.0 | Apache-2.0 |
 | [crc32fast](https://crates.io/crates/crc32fast/1.5.6) | 1.5.6 | MIT OR Apache-2.0 |
 | [crossbeam-utils](https://crates.io/crates/crossbeam-utils/0.8.23) | 0.8.23 | MIT OR Apache-2.0 |
 | [crunchy](https://crates.io/crates/crunchy/0.2.4) | 0.2.4 | MIT |
@@ -122,7 +122,9 @@ This inventory covers the registry packages resolved in [Cargo.lock](Cargo.lock)
 | [fastrand](https://crates.io/crates/fastrand/2.5.0) | 2.5.0 | Apache-2.0 OR MIT |
 | [fdeflate](https://crates.io/crates/fdeflate/0.3.7) | 0.3.7 | MIT OR Apache-2.0 |
 | [find-msvc-tools](https://crates.io/crates/find-msvc-tools/0.1.18) | 0.1.18 | MIT OR Apache-2.0 |
+| [fixedbitset](https://crates.io/crates/fixedbitset/0.5.9) | 0.5.9 | MIT OR Apache-2.0 |
 | [flate2](https://crates.io/crates/flate2/1.1.11) | 1.1.11 | MIT OR Apache-2.0 |
+| [flume](https://crates.io/crates/flume/0.11.1) | 0.11.1 | Apache-2.0/MIT |
 | [fnv](https://crates.io/crates/fnv/1.0.7) | 1.0.7 | Apache-2.0 / MIT |
 | [foldhash](https://crates.io/crates/foldhash/0.2.0) | 0.2.0 | Zlib |
 | [font-types](https://crates.io/crates/font-types/0.12.7) | 0.12.7 | MIT OR Apache-2.0 |
@@ -195,6 +197,7 @@ This inventory covers the registry packages resolved in [Cargo.lock](Cargo.lock)
 | [linux-raw-sys](https://crates.io/crates/linux-raw-sys/0.12.1) | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | [linux-raw-sys](https://crates.io/crates/linux-raw-sys/0.4.15) | 0.4.15 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | [litemap](https://crates.io/crates/litemap/0.8.3) | 0.8.3 | Unicode-3.0 |
+| [lock_api](https://crates.io/crates/lock_api/0.4.14) | 0.4.14 | MIT OR Apache-2.0 |
 | [log](https://crates.io/crates/log/0.4.35) | 0.4.35 | MIT OR Apache-2.0 |
 | [logos](https://crates.io/crates/logos/0.16.2) | 0.16.2 | MIT OR Apache-2.0 |
 | [logos-codegen](https://crates.io/crates/logos-codegen/0.16.2) | 0.16.2 | MIT OR Apache-2.0 |
@@ -310,14 +313,17 @@ This inventory covers the registry packages resolved in [Cargo.lock](Cargo.lock)
 | [rquickjs-core](https://crates.io/crates/rquickjs-core/0.15.0) | 0.15.0 | MIT |
 | [rquickjs-sys](https://crates.io/crates/rquickjs-sys/0.15.0) | 0.15.0 | MIT |
 | [rsa](https://crates.io/crates/rsa/0.10.0) | 0.10.0 | MIT OR Apache-2.0 |
+| [rumqttc](https://crates.io/crates/rumqttc/0.25.1) | 0.25.1 | Apache-2.0 |
 | [rustc-hash](https://crates.io/crates/rustc-hash/2.1.5) | 2.1.5 | Apache-2.0 OR MIT |
 | [rustc_version](https://crates.io/crates/rustc_version/0.4.1) | 0.4.1 | MIT OR Apache-2.0 |
 | [rustix](https://crates.io/crates/rustix/0.38.44) | 0.38.44 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | [rustix](https://crates.io/crates/rustix/1.1.7) | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | [rustls](https://crates.io/crates/rustls/0.23.49) | 0.23.49 | Apache-2.0 OR ISC OR MIT |
 | [rustls-native-certs](https://crates.io/crates/rustls-native-certs/0.8.5) | 0.8.5 | Apache-2.0 OR ISC OR MIT |
+| [rustls-pemfile](https://crates.io/crates/rustls-pemfile/2.2.0) | 2.2.0 | Apache-2.0 OR ISC OR MIT |
 | [rustls-pki-types](https://crates.io/crates/rustls-pki-types/1.16.0) | 1.16.0 | MIT OR Apache-2.0 |
 | [rustls-webpki](https://crates.io/crates/rustls-webpki/0.103.17) | 0.103.17 | ISC |
+| [rustls-webpki](https://crates.io/crates/rustls-webpki/0.102.8) | 0.102.8 | ISC |
 | [rustversion](https://crates.io/crates/rustversion/1.0.23) | 1.0.23 | MIT OR Apache-2.0 |
 | [ryu](https://crates.io/crates/ryu/1.0.23) | 1.0.23 | Apache-2.0 OR BSL-1.0 |
 | [same-file](https://crates.io/crates/same-file/1.0.6) | 1.0.6 | Unlicense/MIT |
@@ -354,6 +360,7 @@ This inventory covers the registry packages resolved in [Cargo.lock](Cargo.lock)
 | [smol_str](https://crates.io/crates/smol_str/0.2.2) | 0.2.2 | MIT OR Apache-2.0 |
 | [socket2](https://crates.io/crates/socket2/0.6.7) | 0.6.7 | MIT OR Apache-2.0 |
 | [softbuffer](https://crates.io/crates/softbuffer/0.4.8) | 0.4.8 | MIT OR Apache-2.0 |
+| [spin](https://crates.io/crates/spin/0.9.9) | 0.9.9 | MIT |
 | [spki](https://crates.io/crates/spki/0.8.1) | 0.8.1 | Apache-2.0 OR MIT |
 | [stable_deref_trait](https://crates.io/crates/stable_deref_trait/1.2.1) | 1.2.1 | MIT OR Apache-2.0 |
 | [static_assertions](https://crates.io/crates/static_assertions/1.1.0) | 1.1.0 | MIT OR Apache-2.0 |
@@ -380,6 +387,7 @@ This inventory covers the registry packages resolved in [Cargo.lock](Cargo.lock)
 | [tokio](https://crates.io/crates/tokio/1.55.1) | 1.55.1 | MIT |
 | [tokio-macros](https://crates.io/crates/tokio-macros/2.7.2) | 2.7.2 | MIT |
 | [tokio-rustls](https://crates.io/crates/tokio-rustls/0.26.6) | 0.26.6 | MIT OR Apache-2.0 |
+| [tokio-stream](https://crates.io/crates/tokio-stream/0.1.19) | 0.1.19 | MIT |
 | [tokio-tungstenite](https://crates.io/crates/tokio-tungstenite/0.30.0) | 0.30.0 | MIT |
 | [tokio-util](https://crates.io/crates/tokio-util/0.7.20) | 0.7.20 | MIT |
 | [toml_datetime](https://crates.io/crates/toml_datetime/1.1.3+spec-1.1.0) | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 |

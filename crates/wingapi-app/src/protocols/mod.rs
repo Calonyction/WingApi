@@ -1,5 +1,8 @@
 //! 桌面与自动化共用协议传输、编解码和反射实现。
 pub mod grpc;
+pub mod live;
+pub mod mqtt;
+pub mod socketio;
 pub mod native;
 pub mod protobuf;
 pub mod reflection;

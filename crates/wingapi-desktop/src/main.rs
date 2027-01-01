@@ -200,6 +200,7 @@ fn main() -> Result<(), cpui::Error> {
         .size(1190, 762)
         .min_size(730, 540)
         .centered()
+        .pause_loading_when_unfocused(true)
         .integrated_title_bar(true);
     let session = Session::directory().and_then(|d| Session::open(&d).ok());
     let desktop = desk::Desktop::new(Studio::new(session));

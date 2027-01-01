@@ -934,6 +934,7 @@ impl Editor {
         };
 
         let inset = ui.title_bar_insets().left.max(10.);
+        let right = ui.title_bar_insets().right;
         let open = ui.animate_with("environments", 1., motion(SIDEBAR_MS));
         ui.row()
             .fill()
@@ -1029,7 +1030,8 @@ impl Editor {
                         ui.row()
                             .h(BAR)
                             .w_fill()
-                            .px(12)
+                            .pl(12)
+                            .pr(right + 12.)
                             .gap(8)
                             .items_center()
                             .drag_window()

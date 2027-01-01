@@ -3517,6 +3517,20 @@ fn cookie_settings_persist_by_project_and_environment() {
 }
 
 #[test]
+fn title_bar_keeps_window_controls_clear() {
+    for width in [730., 1190.] {
+        let mut w = Window::new(width, 600., 1., false);
+        w.ctx.set_title_bar_insets(TitleBarInsets::new(0., 142., 32.));
+        w.ready();
+        let (x, y) = w.center("应用设置");
+        assert!(x + 14. <= width - 142. || y >= 46., "{width}: {x}, {y}");
+        w.click_label("应用设置");
+        w.ready();
+        assert!(w.app.settings_panel.is_some());
+    }
+}
+
+#[test]
 fn built_in_protocols_are_lazy() {
     let mut w = Window::desktop();
     assert!(w.app.protocols.is_none());
@@ -6708,4 +6722,101 @@ fn console_shows_preparation_failure_without_sending_or_committing() {
     let lines = w.clipboard.as_deref().unwrap();
     assert!(lines.contains("通过  前置 1") && lines.contains("失败  前置 2"), "{lines}");
     assert!(!serde_json::to_string(&w.app.state.history).unwrap().contains("前置 1"));
+}
+
+#[test]
+#[ignore = "手动对比不同渲染版本的工作区帧耗时"]
+fn workspace_render_sample() {
+    let mut w = Window::desktop();
+    w.app.page().res = Some(Response {
+        status: 200,
+        protocol: "HTTP/2".into(),
+        ..Default::default()
+    });
+    w.ready();
+    let mut samples = Vec::with_capacity(300);
+    for frame in 0..330 {
+        w.app.page().res.as_mut().unwrap().elapsed_ms = frame;
+        let start = Instant::now();
+        w.tick(16);
+        if frame >= 30 {
+            samples.push(start.elapsed().as_micros());
+        }
+    }
+    samples.sort_unstable();
+    println!("300 帧，P50 {} µs，P95 {} µs", samples[149], samples[284]);
+}
+
+#[test]
+fn live_protocol_panels_switch_and_close() {
+    let mut w = Window::desktop();
+    w.open_protocol("SSE");
+    w.center("SSE 地址");
+    w.shot("sse");
+    for (name, control) in [("Socket.IO", "事件名称"), ("MQTT", "订阅主题")] {
+        w.click_label(name);
+        w.ready();
+        w.center(control);
+        w.shot(name);
+    }
+    w.click_label("返回工作区");
+    w.ready();
+    assert!(w.app.protocols.is_none());
+    let mut w = Window::new(730., 540., 1., true);
+    w.ctx.set_title_bar_insets(TitleBarInsets::new(0., 142., 32.));
+    w.ready();
+    w.open_protocol("MQTT");
+    w.center("发布主题");
+    let (x, _) = w.center("返回工作区");
+    assert!(x < 730. - 142.);
+    w.shot("mqtt-compact");
+}
+
+#[test]
+fn sse_panel_receives_before_eof_and_cancels_without_history() {
+    use std::{
+        io::{ErrorKind, Read, Write},
+        net::TcpListener,
+    };
+    let local = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = local.local_addr().unwrap();
+    let mut w = Window::desktop();
+    w.open_protocol("SSE");
+    w.click_label("SSE 地址");
+    w.ctx.input.text = format!("http://{addr}/events");
+    w.tick(16);
+    let server = std::thread::spawn(move || {
+        let (mut stream, _) = local.accept().unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let mut buf = [0; 4096];
+        let mut n = 0;
+        while !buf[..n].ends_with(b"\r\n\r\n") {
+            let read = stream.read(&mut buf[n..]).unwrap();
+            assert!(read > 0);
+            n += read;
+        }
+        assert!(String::from_utf8_lossy(&buf[..n])
+            .to_ascii_lowercase()
+            .contains("accept: text/event-stream"));
+        write!(stream, "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\n\r\nevent: update\ndata: hello\n\n").unwrap();
+        match stream.read(&mut buf) {
+            Ok(0) => {}
+            Err(e) if matches!(e.kind(), ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted) => {}
+            other => panic!("事件流未断开 {other:?}"),
+        }
+    });
+    w.click_label("连接");
+    for _ in 0..150 {
+        w.tick(16);
+        if w.ctx.accessibility().nodes.iter().any(|(_, n)| n.label() == Some("hello")) {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(8));
+    }
+    w.center("hello");
+    w.click_label("断开");
+    w.ready();
+    w.center("连接");
+    server.join().unwrap();
+    assert!(w.app.state.history.is_empty());
 }

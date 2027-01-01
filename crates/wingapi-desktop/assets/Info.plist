@@ -4,6 +4,7 @@
 <dict>
     <key>CFBundleIdentifier</key><string>local.wingapi.desktop</string>
     <key>CFBundleExecutable</key><string>WingApi</string>
+    <key>CFBundleDisplayName</key><string>WingApi</string>
     <key>CFBundleName</key><string>WingApi</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>0.1.4</string>

@@ -64,7 +64,7 @@ impl Console {
             }
         }
     }
-    fn network(desk: &Desk) -> Result<native::Network> {
+    pub(super) fn network(desk: &Desk) -> Result<native::Network> {
         if desk.vault.loading {
             return Err(tr("请等待本地变量加载").into());
         }
@@ -108,6 +108,7 @@ impl Console {
                         .text_input(&mut self.url)
                         .w_fill()
                         .placeholder(hint)
+                        .reject_multiline_paste()
                         .aria_label(tr("连接地址"))
                         .changed()
                     {
@@ -141,7 +142,13 @@ impl Console {
                         };
                         let wake = ui.waker();
                         match Self::network(desk).and_then(|net| {
-                            native::launch_captured(self.url.clone(), target, net, desk.extensions.recording(), move || wake.wake())
+                            native::launch_captured(
+                                self.url.clone(),
+                                target,
+                                net,
+                                desk.extensions.recording(),
+                                move || wake.wake(),
+                            )
                         }) {
                             Ok(worker) => {
                                 self.log(tr("·  正在连接…").into());
@@ -199,7 +206,7 @@ impl Console {
                             .muted()
                             .text_sm();
                     } else {
-                        ui.text(&self.proto).w_fill().truncate();
+                        ui.text(&self.proto).w_fill().truncate_middle();
                         if ui.button(tr("移除")).small().ghost().clicked() {
                             self.proto.clear()
                         }
@@ -234,39 +241,7 @@ impl Console {
                 false,
             );
         }
-        ui.row()
-            .w_fill()
-            .items_center()
-            .h(28)
-            .gap(8)
-            .children(|ui| {
-                ui.text(tr("消息记录 · 最近 200 条"))
-                    .text_sm()
-                    .muted()
-                    .w_fill();
-                if ui.button(tr("复制")).small().ghost().clicked() {
-                    ui.copy_text(self.messages.iter().cloned().collect::<Vec<_>>().join("\n"))
-                }
-                if ui.button(tr("清空")).small().ghost().clicked() {
-                    self.messages.clear()
-                }
-            });
-        let size = preferences::editor_theme(ui.theme()).font_size;
-        ui.list(self.messages.len())
-            .fill()
-            .stick_to_end()
-            .row_height((size * 1.5).ceil().max(25.))
-            .show(|ui, i| {
-                let line = &self.messages[i];
-                let text = line.replace('\n', "  ");
-                ui.text(text)
-                    .mono()
-                    .text_size(size)
-                    .w_fill()
-                    .truncate()
-                    .selectable()
-                    .tooltip(line);
-            });
+        message_list(ui, &mut self.messages, 0);
         let hint = if grpc && (!self.proto.is_empty() || self.discovery.method.is_some()) {
             "Protobuf 文本格式，如 name: \"WingApi\""
         } else if grpc || self.hex {
@@ -278,6 +253,7 @@ impl Console {
             ui.textarea(&mut self.text)
                 .w_fill()
                 .h(82)
+                .break_anywhere()
                 .mono()
                 .aria_label(tr("待发送消息"))
                 .placeholder(hint);
@@ -322,4 +298,54 @@ impl Console {
                 }
             });
     }
+}
+
+pub(super) fn message_list(ui: &mut Ui<'_>, messages: &mut VecDeque<String>, skipped: u64) {
+    ui.row()
+        .w_fill()
+        .items_center()
+        .h(28)
+        .gap(8)
+        .children(|ui| {
+            ui.text(tr("消息记录 · 最近 200 条"))
+                .text_sm()
+                .muted()
+                .w_fill();
+            if skipped > 0 {
+                ui.text(translated!(
+                    "省略 {skipped} 条预览",
+                    "Skipped {skipped} previews"
+                ))
+                .text_sm()
+                .muted();
+            }
+            if ui.button(tr("复制")).small().ghost().clicked() {
+                ui.copy_text(messages.iter().cloned().collect::<Vec<_>>().join("\n"))
+            }
+            if ui.button(tr("清空")).small().ghost().clicked() {
+                messages.clear()
+            }
+        });
+    let size = preferences::editor_theme(ui.theme()).font_size;
+    ui.list(messages.len())
+        .fill()
+        .stick_to_end()
+        .row_height((size * 1.5).ceil().max(25.))
+        .show(|ui, i| {
+            let line = &messages[i];
+            let flat;
+            let text = if line.contains('\n') {
+                flat = line.replace('\n', "  ");
+                &flat
+            } else {
+                line
+            };
+            ui.text(text)
+                .mono()
+                .text_size(size)
+                .w_fill()
+                .truncate()
+                .selectable()
+                .tooltip(line);
+        });
 }

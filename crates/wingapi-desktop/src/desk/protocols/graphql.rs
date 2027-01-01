@@ -56,20 +56,6 @@ impl super::Panel {
     }
 }
 
-fn object(text: &str, label: &str) -> Result<Value> {
-    if text.trim().is_empty() {
-        return Ok(json!({}));
-    }
-    let value: Value = serde_json::from_str(text).map_err(|e| format!("{label} · {e}"))?;
-    if !value.is_object() {
-        return Err(translated!(
-            "{label} 必须是 JSON 对象",
-            "{label} must be a JSON object"
-        ));
-    }
-    Ok(value)
-}
-
 #[cfg(test)]
 fn response(out: &Response) -> Result<Arc<Value>> {
     checked_response(out, serde_json::from_str(&out.body).ok().map(Arc::new))
@@ -155,15 +141,7 @@ impl Panel {
                 "application/graphql-response+json, application/json",
             ));
         }
-        // 只继承项目和环境变量，独立调试不运行项目脚本，也不继承集合认证。
-        let mut scope = Manifest::new("GraphQL");
-        scope.variables.clone_from(&manifest.variables);
-        if let Some(vars) = manifest.environments.get(&ctx.environment) {
-            scope
-                .environments
-                .insert(ctx.environment.clone(), vars.clone());
-        }
-        let mut plan = prepare(&scope, &item, ctx)?;
+        let mut plan = http_plan(manifest, ctx, &item)?;
         // 查询和变量保留原始字面量，避免把 GraphQL 字符串中的双花括号当作模板。
         plan.http.body = body.to_string();
         Ok(plan)

@@ -425,7 +425,7 @@ impl Index {
     }
 }
 
-pub(super) fn show(ui: &mut Ui<'_>, p: &mut Page, focus: bool, room: f32) -> bool {
+pub(in crate::desk) fn show(ui: &mut Ui<'_>, p: &mut Page, focus: bool, room: f32) -> bool {
     let r = p.res.as_mut().unwrap();
     let v = &mut p.view;
     let done = p.job.is_none();

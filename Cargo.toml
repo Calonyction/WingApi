@@ -16,7 +16,7 @@ wingapi-domain = { path = "crates/wingapi-domain" }
 wingapi-http = { path = "crates/wingapi-http" }
 wingapi-workspace = { path = "crates/wingapi-workspace" }
 wingapi-app = { path = "crates/wingapi-app" }
-cpui = "=0.4.3"
+cpui = "=0.5.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = {version="1",features=["arbitrary_precision"]}
 serde_yaml_ng = "0.10"

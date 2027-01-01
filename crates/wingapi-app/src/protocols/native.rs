@@ -30,8 +30,8 @@ pub struct Network {
 }
 
 pub const LIMIT: usize = 1024 * 1024;
-const CONNECT: Duration = Duration::from_secs(15);
-const LOG: usize = 8192;
+pub(super) const CONNECT: Duration = Duration::from_secs(15);
+pub(super) const LOG: usize = 8192;
 
 pub enum Target {
     WebSocket(String),
@@ -197,16 +197,13 @@ fn tls(
     }
 }
 
-async fn secure(
-    socket: Box<dyn Io>,
+pub(super) async fn tls_config(
     url: &Url,
     h2: bool,
     certs: Option<certificates::Bindings>,
-) -> Result<Box<dyn Io>> {
-    let host = url.host_str().ok_or("缺少主机")?.trim_matches(['[', ']']);
-    let name = ServerName::try_from(host.to_owned()).map_err(|_| "TLS 主机名无效")?;
+) -> Result<Arc<ClientConfig>> {
     let url = url.clone();
-    let config = tokio::task::spawn_blocking(move || {
+    tokio::task::spawn_blocking(move || {
         let profile = certs.as_ref().and_then(|b| {
             certificates::lookup(&b.rules, &url)
                 .filter(|(_, p)| p.enabled)
@@ -215,7 +212,18 @@ async fn secure(
         tls(h2, profile)
     })
     .await
-    .map_err(|_| "加载证书中断")??;
+    .map_err(|_| "加载证书中断")?
+}
+
+async fn secure(
+    socket: Box<dyn Io>,
+    url: &Url,
+    h2: bool,
+    certs: Option<certificates::Bindings>,
+) -> Result<Box<dyn Io>> {
+    let host = url.host_str().ok_or("缺少主机")?.trim_matches(['[', ']']);
+    let name = ServerName::try_from(host.to_owned()).map_err(|_| "TLS 主机名无效")?;
+    let config = tls_config(url, h2, certs).await?;
     let stream = TlsConnector::from(config)
         .connect(name, socket)
         .await
@@ -353,6 +361,30 @@ pub(super) fn hex(bytes: &[u8]) -> String {
     out
 }
 
+pub(super) type Socket = tokio_tungstenite::WebSocketStream<Box<dyn Io>>;
+
+pub(super) async fn open_websocket(
+    url: &Url,
+    request: http::Request<()>,
+    network: &Network,
+) -> Result<Socket> {
+    let limits = WebSocketConfig::default()
+        .max_message_size(Some(LIMIT))
+        .max_frame_size(Some(LIMIT))
+        .read_buffer_size(16384)
+        .write_buffer_size(16384)
+        .max_write_buffer_size(LIMIT + 32768);
+    timeout(CONNECT, async {
+        let stream = connect(url, false, network).await?;
+        client_async_with_config(request, stream, Some(limits))
+            .await
+            .map_err(|_| String::from("WebSocket 握手失败，请检查地址和子协议"))
+            .map(|(socket, _)| socket)
+    })
+    .await
+    .map_err(|_| "握手超时")?
+}
+
 async fn websocket(
     url: Url,
     protocol: String,
@@ -376,21 +408,8 @@ async fn websocket(
             protocol.parse().map_err(|_| "子协议无效")?,
         );
     }
-    let limits = WebSocketConfig::default()
-        .max_message_size(Some(LIMIT))
-        .max_frame_size(Some(LIMIT))
-        .read_buffer_size(16384)
-        .write_buffer_size(16384)
-        .max_write_buffer_size(LIMIT + 32768);
     let start = std::time::Instant::now();
-    let (mut socket, _) = timeout(CONNECT, async {
-        let stream = connect(&url, false, network).await?;
-        client_async_with_config(request, stream, Some(limits))
-            .await
-            .map_err(|_| String::from("WebSocket 握手失败，请检查地址和子协议"))
-    })
-    .await
-    .map_err(|_| "握手超时")??;
+    let mut socket = open_websocket(&url, request, network).await?;
     let mut timeline = match events {
         Events::Desktop(_, _, Some(log)) => {
             crate::capture::Timeline::new(log, "WingApi", url.as_str(), 101)

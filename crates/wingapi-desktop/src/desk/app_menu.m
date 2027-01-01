@@ -82,8 +82,11 @@ static uint8_t lastSection;
 }
 
 + (BOOL)installForEnglish:(BOOL)en handler:(void (*)(NSUInteger))handler {
-    NSMenu *app = NSApp.mainMenu.itemArray.firstObject.submenu;
+    NSMenuItem *root = NSApp.mainMenu.itemArray.firstObject;
+    NSMenu *app = root.submenu;
     if (!app) return NO;
+    root.title = @"WingApi";
+    app.title = @"WingApi";
     requestCommand = handler;
     // 只移除 WingApi 上一次安装的菜单，保留窗口库及系统服务。
     if (fileMenu) {

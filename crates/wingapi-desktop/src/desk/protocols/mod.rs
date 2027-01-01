@@ -1,21 +1,54 @@
 //! 工作区协议调试。首次选择时分配界面，返回工作区时释放会话和请求数据。
 mod console;
 mod graphql;
+mod live;
+mod sse;
 #[cfg(test)]
 use wingapi_app::protocols::protobuf;
 use wingapi_app::protocols::{grpc, native};
 mod reflection;
 use super::*;
 
-const KINDS: [(&str, I); 3] = [
+fn object(text: &str, label: &str) -> Result<Value> {
+    if text.trim().is_empty() {
+        return Ok(json!({}));
+    }
+    let value: Value = serde_json::from_str(text).map_err(|e| format!("{label} · {e}"))?;
+    if !value.is_object() {
+        return Err(translated!(
+            "{label} 必须是 JSON 对象",
+            "{label} must be a JSON object"
+        ));
+    }
+    Ok(value)
+}
+
+fn http_plan(manifest: &Manifest, ctx: &Context, item: &Item) -> Result<Plan> {
+    // 只继承项目和环境变量，独立调试不运行项目脚本，也不继承集合认证。
+    let mut scope = Manifest::new(&item.name);
+    scope.variables.clone_from(&manifest.variables);
+    if let Some(vars) = manifest.environments.get(&ctx.environment) {
+        scope
+            .environments
+            .insert(ctx.environment.clone(), vars.clone());
+    }
+    prepare(&scope, item, ctx)
+}
+
+const KINDS: [(&str, I); 6] = [
     ("GraphQL", I::Diagram),
     ("WebSocket", I::ArrowLeftRight),
     ("gRPC", I::Plug),
+    ("SSE", I::ArrowDown),
+    ("Socket.IO", I::ArrowLeftRight),
+    ("MQTT", I::Plug),
 ];
 
 #[derive(Default)]
 pub(super) struct Panel {
     tab: usize,
+    live: [Option<Box<live::Panel>>; 2],
+    sse: Option<Box<sse::Panel>>,
     graphql: Option<Box<graphql::Panel>>,
     sockets: [Option<Box<console::Console>>; 2],
 }
@@ -36,6 +69,12 @@ impl Desk {
 
 impl Panel {
     pub fn stop(&mut self) {
+        if let Some(sse) = &mut self.sse {
+            sse.stop();
+        }
+        for s in self.live.iter_mut().flatten() {
+            s.stop();
+        }
         for s in self.sockets.iter_mut().flatten() {
             s.stop()
         }
@@ -60,13 +99,21 @@ impl Panel {
                 .items_center()
                 .gap(12)
                 .children(|ui| {
-                    ui.segmented(&mut self.tab)
-                        .aria_label(tr("协议调试"))
-                        .children(|s| {
-                            for (tab, (name, icon)) in KINDS.into_iter().enumerate() {
-                                s.item(tab, name).icon(icon);
-                            }
-                        });
+                    if ui.window_size().0 - inset.left - inset.right < 840. {
+                        let options =
+                            std::array::from_fn::<_, { KINDS.len() }, _>(|i| (i, KINDS[i].0));
+                        ui.select(&mut self.tab, &options)
+                            .w(170)
+                            .aria_label(tr("协议调试"));
+                    } else {
+                        ui.segmented(&mut self.tab)
+                            .aria_label(tr("协议调试"))
+                            .children(|s| {
+                                for (tab, (name, icon)) in KINDS.into_iter().enumerate() {
+                                    s.item(tab, name).icon(icon);
+                                }
+                            });
+                    }
                     let env = if desk.ctx.environment.is_empty() {
                         tr("无环境")
                     } else {
@@ -102,6 +149,14 @@ impl Panel {
                         if let Some(jump) = self.graphql(ui, desk) {
                             desk.jump_variable(ui, jump)
                         }
+                    } else if self.tab == 3 {
+                        self.sse.get_or_insert_default().render(ui, desk);
+                    } else if self.tab >= 4 {
+                        self.live[self.tab - 4].get_or_insert_default().render(
+                            ui,
+                            desk,
+                            self.tab == 5,
+                        );
                     } else {
                         self.sockets[self.tab - 1].get_or_insert_default().render(
                             ui,
