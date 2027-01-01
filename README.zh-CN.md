@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://wingapi.github.io/zh/">官网</a></strong> ·
   <strong><a href="https://github.com/Calonyction/WingApi/releases/latest">下载 WingApi</a></strong> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="docs/releases.md">安装指南</a> ·

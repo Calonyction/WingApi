@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://wingapi.github.io/">Website</a></strong> ·
   <strong><a href="https://github.com/Calonyction/WingApi/releases/latest">Download WingApi</a></strong> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/releases.md">Installation</a> ·
