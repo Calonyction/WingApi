@@ -39,7 +39,7 @@ fn matches(path: &Path, data: &Option<String>) -> bool {
     }
 }
 // 只在锁竞争时退避。等待期间不持有其他锁，取锁后仍需核对版本。
-pub(super) fn acquire(file: &File, shared: bool, wait_ms: u64) -> Result<()> {
+pub fn acquire(file: &File, shared: bool, wait_ms: u64) -> Result<()> {
     use std::{
         fs::TryLockError,
         time::{Duration, Instant},

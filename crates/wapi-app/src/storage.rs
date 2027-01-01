@@ -273,7 +273,8 @@ impl Store {
                 .open(path)
                 .map_err(|e| e.to_string())?
         };
-        lock.try_lock()
+        // 连续保存时短暂等待，取锁后仍会核对磁盘内容，避免覆盖并发修改。
+        wapi_workspace::project::acquire_file_lock(&lock, false, 30)
             .map_err(|_| "项目本地变量正在写入，请重试")?;
         let ignore = dir.join(".gitignore");
         if ignore.is_symlink() {

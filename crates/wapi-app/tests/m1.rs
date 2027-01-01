@@ -808,6 +808,10 @@ fn project_variables_git_ignore_and_conflicts() {
         String::new(),
         Vars::from([("token".into(), "fake-private".into())]),
     );
+    let lock = store.prepare_dir().unwrap();
+    assert!(store.save(local.clone(), |_, _| panic!()).is_err());
+    assert!(!store.exists());
+    drop(lock);
     store.save(local.clone(), |_, _| panic!()).unwrap();
     let file = format!(".wapi-local/{}.json", ws.manifest.id);
     assert!(git(&["check-ignore", "-q", &file]).status.success());

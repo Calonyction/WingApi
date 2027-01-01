@@ -21,7 +21,7 @@ use std::{
     process::Command,
     sync::Arc,
 };
-pub use transaction::Transaction;
+pub use transaction::{Transaction, acquire as acquire_file_lock};
 use wapi_domain::api::*;
 
 pub fn read_text(path: &Path) -> Result<String> {

@@ -55,6 +55,8 @@ impl Drop for Session {
         if !std::thread::panicking() {
             let _ = self.file.set_len(0);
         }
+        // 显式释放会话锁，避免子进程短暂持有文件句柄时阻止再次打开。
+        let _ = self.file.unlock();
     }
 }
 
