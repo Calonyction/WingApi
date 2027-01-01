@@ -3,12 +3,17 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import subprocess
 import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "target"
+# Linux 的 /tmp 也用于 X11 等系统服务。为构建分配独立目录，只匹配构建专用路径。
+BUILD_TMP = Path(tempfile.gettempdir())
+if sys.platform == "linux" and BUILD_TMP in (Path("/tmp"), Path("/var/tmp")):
+    BUILD_TMP = OUT / "wapi-tmp"
 
 
 def path_map():
@@ -18,7 +23,7 @@ def path_map():
         (home, "user"),
         (os.environ.get("CARGO_HOME", home / ".cargo"), "cargo"),
         (os.environ.get("RUSTUP_HOME", home / ".rustup"), "rustup"),
-        (tempfile.gettempdir(), "tmp"),
+        (BUILD_TMP, "tmp"),
         (ROOT, "source"),
         (OUT, "target"),
     ):
@@ -31,6 +36,15 @@ def path_map():
 
 def release_env():
     env = os.environ.copy()
+    if sys.platform == "linux":
+        BUILD_TMP.mkdir(parents=True, exist_ok=True)
+        env["TMPDIR"] = str(BUILD_TMP)
+        # 将原生依赖中由编译器生成的路径与 Rust 一并映射。
+        opts = [f"-ffile-prefix-map={src}={dst}" for src, dst in
+                sorted(path_map().items(), key=lambda pair: len(pair[0]))]
+        env["CC_SHELL_ESCAPED_FLAGS"] = "1"
+        for key in ("CFLAGS", "CXXFLAGS"):
+            env[key] = (env.get(key, "") + " " + shlex.join(opts)).strip()
     # 保留调用者的编译参数。Rust 优先匹配最后一条规则，较长的前缀放在后面。
     if "CARGO_ENCODED_RUSTFLAGS" in env:
         flags = env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
@@ -44,11 +58,11 @@ def release_env():
 
 def check_paths(program):
     data = program.read_bytes().lower()
-    for prefix in path_map():
+    for prefix, category in path_map().items():
         for separator in ("/", "\\"):
             for encoding in ("utf-8", "utf-16-le"):
                 if (prefix + separator).encode(encoding).lower() in data:
-                    raise SystemExit(f"{program.name} 含有构建机路径，已停止打包")
+                    raise SystemExit(f"{program.name} 含有构建机路径（{category}），已停止打包")
 
 
 def build(target=None):
