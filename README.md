@@ -15,7 +15,7 @@
 
 <p align="center">
   <strong><a href="https://wingapi.github.io/">Website</a></strong> ·
-  <strong><a href="https://github.com/Calonyction/WingApi/releases/latest">Download WingApi</a></strong> ·
+  <a href="https://github.com/Calonyction/WingApi/releases/latest">Release notes</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/releases.md">Installation</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
@@ -23,6 +23,10 @@
   <a href="#project-workflow">Screenshots</a> ·
   <a href="docs/cli.md">CLI &amp; MCP</a> ·
   <a href="SECURITY.md">Security</a>
+</p>
+
+<p align="center">
+  <a href="https://wingapi.github.io/#install"><img src="docs/assets/download.svg" alt="Download WingApi for macOS, Windows and Linux"></a>
 </p>
 
 ## Overview

@@ -15,7 +15,7 @@
 
 <p align="center">
   <strong><a href="https://wingapi.github.io/zh/">官网</a></strong> ·
-  <strong><a href="https://github.com/Calonyction/WingApi/releases/latest">下载 WingApi</a></strong> ·
+  <a href="https://github.com/Calonyction/WingApi/releases/latest">发布说明</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="docs/releases.md">安装指南</a> ·
   <a href="#性能基准">性能基准</a> ·
@@ -23,6 +23,10 @@
   <a href="#项目工作流">界面预览</a> ·
   <a href="docs/cli.md">CLI 与 MCP</a> ·
   <a href="SECURITY.md">安全与隐私</a>
+</p>
+
+<p align="center">
+  <a href="https://wingapi.github.io/zh/#install"><img src="docs/assets/download.zh-CN.svg" alt="下载 WingApi，支持 macOS、Windows 和 Linux"></a>
 </p>
 
 ## 概述

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="228" height="60" viewBox="0 0 228 60" role="img">
+  <title>Download WingApi</title>
+  <defs>
+    <linearGradient id="blue" x2="85%" y2="100%">
+      <stop stop-color="#2877fa"/>
+      <stop offset="1" stop-color="#1045d9"/>
+    </linearGradient>
+  </defs>
+  <rect width="228" height="60" rx="13" fill="url(#blue)"/>
+  <rect x=".5" y=".5" width="227" height="59" rx="12.5" fill="none" stroke="#fff" stroke-opacity=".24"/>
+  <path d="M31 19v15m-7-7 7 7 7-7M22 41h18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
+    <text x="55" y="27" font-size="17" font-weight="700" textLength="153" lengthAdjust="spacingAndGlyphs">Download WingApi</text>
+    <text x="55" y="46" font-size="12.5" font-weight="500" textLength="150" lengthAdjust="spacingAndGlyphs">macOS · Windows · Linux</text>
+  </g>
+</svg>
