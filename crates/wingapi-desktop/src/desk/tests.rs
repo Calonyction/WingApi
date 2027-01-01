@@ -56,6 +56,14 @@ impl Window {
             self.tick(40);
         }
     }
+    // 离屏帧推进的是模拟时间，后台线程需要真实时间才能完成。
+    fn wait_for(&mut self, condition: impl Fn(&Self) -> bool) {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !condition(self) && Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+            self.tick(16);
+        }
+    }
     fn shot(&self, name: &str) {
         let snap = self.target.snapshot();
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/validation");
@@ -1264,7 +1272,8 @@ fn ai_dialog_is_bound_to_current_project() {
 }
 impl Window {
     fn wait_git(&mut self) {
-        for _ in 0..240 {
+        let deadline = Instant::now() + Duration::from_secs(30);
+        while Instant::now() < deadline {
             self.tick(24);
             if self.app.git.settled() {
                 self.ready();
@@ -5260,6 +5269,9 @@ fn apifox_preview_import_and_offline_check() {
     w.ready();
     w.click_label("离线检查");
     w.ready();
+    w.wait_for(|w| w.ctx.accessibility().nodes.iter().any(|(_, n)| {
+        n.value().is_some_and(|text| text.contains("条请求可组装"))
+    }));
     w.shot("apifox-offline");
     assert!(
         w.ctx
@@ -6228,6 +6240,9 @@ fn response_large_search_keeps_visible_rows_bounded() {
     });
     page.find = "SUCCESS".into();
     w.ready();
+    w.wait_for(|w| w.ctx.accessibility().nodes.iter().any(|(_, n)| {
+        n.label() == Some("上一个匹配")
+    }));
     w.click_label("上一个匹配");
     w.ready();
     w.shot("response-large-search");
