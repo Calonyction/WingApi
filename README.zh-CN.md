@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <a href="https://wingapi.github.io/zh/#install"><img src="docs/assets/download.zh-CN.svg" alt="下载 WingApi，支持 macOS、Windows 和 Linux"></a>
+  <a href="https://wingapi.github.io/"><img src="docs/assets/download.zh-CN.svg" alt="下载 WingApi，支持 macOS、Windows 和 Linux"></a>
 </p>
 
 ## 概述

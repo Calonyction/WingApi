@@ -26,7 +26,7 @@
 </p>
 
 <p align="center">
-  <a href="https://wingapi.github.io/#install"><img src="docs/assets/download.svg" alt="Download WingApi for macOS, Windows and Linux"></a>
+  <a href="https://wingapi.github.io/"><img src="docs/assets/download.svg" alt="Download WingApi for macOS, Windows and Linux"></a>
 </p>
 
 ## Overview

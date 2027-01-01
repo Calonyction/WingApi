@@ -1,16 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="228" height="60" viewBox="0 0 228 60" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" width="246" height="66" viewBox="0 0 246 66" role="img">
   <title>下载 WingApi</title>
   <defs>
-    <linearGradient id="orange" gradientUnits="userSpaceOnUse" x1="4" y1="-10" x2="224" y2="70">
-      <stop stop-color="#f5531d"/>
-      <stop offset="1" stop-color="#ff5529"/>
+    <linearGradient id="orange" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="240" y2="66">
+      <stop stop-color="#ffdaa0"/>
+      <stop offset=".55" stop-color="#ffac75"/>
+      <stop offset="1" stop-color="#ff875b"/>
     </linearGradient>
   </defs>
-  <rect width="228" height="60" rx="13" fill="url(#orange)"/>
-  <rect x=".5" y=".5" width="227" height="59" rx="12.5" fill="none" stroke="#ff855e"/>
-  <path d="M31 19v15m-7-7 7 7 7-7M22 41h18" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <g fill="#fff" font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
-    <text x="55" y="27" font-size="17" font-weight="700">下载 WingApi</text>
-    <text x="55" y="46" font-size="12.5" font-weight="500" textLength="150" lengthAdjust="spacingAndGlyphs">macOS · Windows · Linux</text>
+  <rect x=".5" y=".5" width="245" height="65" rx="15.5" fill="url(#orange)" stroke="#ff8a55"/>
+  <path transform="translate(140 -7) scale(1.35)" fill="#fff" fill-opacity=".14" d="M0 30 Q7 24 15 25 Q36 3 70 0 L40 29 L76 41 H47 L62 62 C41 48 18 57 8 35 Z"/>
+  <circle cx="34" cy="33" r="21" fill="#fffaf0"/>
+  <path d="M34 22v14m-6-6 6 6 6-6M24 37v3a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-3" fill="none" stroke="#e34516" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
+    <text x="66" y="29" font-size="19" font-weight="700" fill="#111d35">下载 WingApi</text>
+    <text x="66" y="49" font-size="13" font-weight="500" fill="#35253a" textLength="158" lengthAdjust="spacingAndGlyphs">macOS · Windows · Linux</text>
   </g>
 </svg>
