@@ -39,18 +39,13 @@ def release_env(target=None):
     if sys.platform == "linux":
         BUILD_TMP.mkdir(parents=True, exist_ok=True)
         env["TMPDIR"] = str(BUILD_TMP)
-        # 将原生依赖中由编译器生成的路径与 Rust 一并映射。
-        opts = [f"-ffile-prefix-map={src}={dst}" for src, dst in
-                sorted(path_map().items(), key=lambda pair: len(pair[0]))]
-        env["CC_SHELL_ESCAPED_FLAGS"] = "1"
-        for key in ("CFLAGS", "CXXFLAGS"):
-            env[key] = (env.get(key, "") + " " + shlex.join(opts)).strip()
     # 保留调用者的编译参数。Rust 优先匹配最后一条规则，较长的前缀放在后面。
     if "CARGO_ENCODED_RUSTFLAGS" in env:
         flags = env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
     else:
         flags = env.get("RUSTFLAGS", "").split()
     paths = path_map()
+    msvc = False
     if sys.platform == "win32":
         # Rust 可能使用带设备前缀或小写盘符的规范路径。
         for path, dest in list(paths.items()):
@@ -60,10 +55,21 @@ def release_env(target=None):
                     paths[name] = dest
                     paths["\\\\?\\" + name] = dest
         host = target or subprocess.check_output(["rustc", "-vV"], cwd=ROOT, text=True)
-        if "-windows-msvc" in host:
+        msvc = "-windows-msvc" in host
+        if msvc:
+            # 原生依赖的 C 断言会嵌入头文件路径，用 clang-cl 映射路径并保留断言。
+            env.setdefault("CC", "clang-cl")
+            env.setdefault("CXX", "clang-cl")
             # MSVC 链接器独立写入调试信息，发行程序中只记录 PDB 文件名。
             flags.append("-Clink-arg=/PDBALTPATH:%_PDB%")
-    for old, new in sorted(paths.items(), key=lambda pair: len(pair[0])):
+    ordered = sorted(paths.items(), key=lambda pair: len(pair[0]))
+    if sys.platform == "linux" or msvc:
+        prefix = "/clang:" if msvc else ""
+        opts = [f"{prefix}-ffile-prefix-map={src}={dst}" for src, dst in ordered]
+        env["CC_SHELL_ESCAPED_FLAGS"] = "1"
+        for key in ("CFLAGS", "CXXFLAGS"):
+            env[key] = (env.get(key, "") + " " + shlex.join(opts)).strip()
+    for old, new in ordered:
         flags.append(f"--remap-path-prefix={old}={new}")
     env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(filter(None, flags))
     return env

@@ -9,7 +9,7 @@ Install [rustup](https://rustup.rs/) and Git. The repository selects the toolcha
 | System | Prerequisites | Build a package |
 | --- | --- | --- |
 | macOS | Python 3 and Xcode Command Line Tools | `./scripts/build-macos.sh` |
-| Windows | Python 3 and MSVC C++ build tools. Inno Setup 6 on PATH enables an x64 installer. | `python scripts/build-desktop.py` |
+| Windows | Python 3, MSVC C++ build tools and LLVM (`clang-cl` on PATH). Inno Setup 6 on PATH enables an x64 installer. | `python scripts/build-desktop.py` |
 | Linux GNU | Python 3, C/C++ build tools and [desktop libraries](.github/workflows/desktop.yml). Install `dpkg-deb` to build a Debian package. | `python3 scripts/build-desktop.py` |
 
 Outputs go to `target/`. On macOS use `open target/Wapi.app`. Windows and Linux archives contain the desktop app and CLI. Keep the two executables together.
