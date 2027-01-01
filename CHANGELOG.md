@@ -6,7 +6,8 @@ WingApi’s first public release brings the desktop app and CLI together around 
 
 ### ✨ Features
 
-- Debug HTTP, GraphQL, WebSocket and gRPC calls. Inspect server-sent events as they arrive.
+- Debug HTTP, GraphQL, WebSocket and gRPC calls. Open an SSE session directly from **New or import** using GET or POST.
+- Send Socket.IO events over WebSocket and inspect acknowledgements. Subscribe and publish with MQTT 3.1.1 or 5.0 using QoS 0, 1 or 2.
 - Review field-level changes in Git, spot potential breaking changes and resolve three-way merge conflicts.
 - Connect an AI client over local MCP. Start with read-only access and grant permission to edit files or send requests separately.
 - Write API documentation in English and Simplified Chinese. Track outdated translations and export a static site or a single offline HTML file.
@@ -25,7 +26,8 @@ WingApi 首次公开发布。桌面端与 CLI 共用本地 API 项目，打开�
 
 ### ✨ 主要功能
 
-- 支持 HTTP、GraphQL、WebSocket 和 gRPC 调试，可实时查看 SSE 事件。
+- 支持 HTTP、GraphQL、WebSocket 和 gRPC 调试。在 **新建或导入** 中可直接用 GET 或 POST 连接 SSE 事件流。
+- 通过 WebSocket 发送 Socket.IO 事件并查看确认回复。支持 MQTT 3.1.1 和 5.0 的订阅与发布，可选择 QoS 0、1 或 2。
 - 在 Git 中逐字段查看接口差异，识别兼容性风险，处理三方合并冲突。
 - 通过本地 MCP 接入 AI 客户端。默认只读，修改项目和发送请求分别授权。
 - 中英文对照编写 API 文档，检查过期译文，导出静态站点或单文件离线 HTML。
