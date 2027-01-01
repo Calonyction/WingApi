@@ -94,6 +94,8 @@ async fn timing_follows_real_connections_and_redirects() {
 
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let port = listener.local_addr().unwrap().port();
+    let received = Arc::new(tokio::sync::Notify::new());
+    let first_byte = received.clone();
     let server = tokio::spawn(async move {
         let (mut stream, _) = listener.accept().await.unwrap();
         for i in 0..3 {
@@ -111,11 +113,13 @@ async fn timing_follows_real_connections_and_redirects() {
                     .unwrap();
             } else {
                 stream
-                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n")
+                    .write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\no")
                     .await
                     .unwrap();
+                // 客户端收到首字节后再延迟发送剩余正文，避免调度延迟被计入等待响应头的时间。
+                first_byte.notified().await;
                 sleep(Duration::from_millis(12)).await;
-                stream.write_all(b"ok").await.unwrap();
+                stream.write_all(b"k").await.unwrap();
             }
         }
     });
@@ -125,7 +129,12 @@ async fn timing_follows_real_connections_and_redirects() {
             follow: true,
             ..Default::default()
         };
-        let response = timeout(Duration::from_secs(5), super::run(request, None, |_| {}))
+        let progress = |r: &super::Response| {
+            if r.bytes == 1 {
+                received.notify_one();
+            }
+        };
+        let response = timeout(Duration::from_secs(5), super::run(request, None, progress))
             .await
             .unwrap()
             .unwrap();
