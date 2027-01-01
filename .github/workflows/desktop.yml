@@ -42,7 +42,31 @@ jobs:
                   raise SystemExit("标签必须匹配当前版本，可加 -alpha.N、-beta.N 或 -rc.N")
           with open(os.environ["GITHUB_OUTPUT"], "a") as output:
               print("version=" + version, file=output)
+              target = Path(os.environ["ProgramFiles"]) / "WingApi-CI" if os.name == "nt" else Path("target")
+              print("test_target=" + target.as_posix(), file=output)
           PYTHON
+      - name: 缓存 Cargo 下载和测试、发行构建的依赖
+        uses: actions/cache@v6
+        with:
+          key: rust-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'scripts/release_build.py') }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+          restore-keys: |
+            rust-${{ matrix.os }}-${{ runner.arch }}-${{ hashFiles('rust-toolchain.toml', 'scripts/release_build.py') }}-
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            ${{ steps.version.outputs.test_target }}/debug/build
+            ${{ steps.version.outputs.test_target }}/debug/deps/*.*
+            !${{ steps.version.outputs.test_target }}/debug/deps/*.exe
+            !${{ steps.version.outputs.test_target }}/debug/deps/libwingapi_*
+            ${{ steps.version.outputs.test_target }}/debug/.fingerprint
+            !${{ steps.version.outputs.test_target }}/debug/.fingerprint/wingapi-*
+            target/release/build
+            target/release/deps/*.*
+            !target/release/deps/*.exe
+            !target/release/deps/libwingapi_*
+            target/release/.fingerprint
+            !target/release/.fingerprint/wingapi-*
       - name: 安装 Linux 桌面依赖
         if: runner.os == 'Linux'
         run: |
@@ -61,7 +85,7 @@ jobs:
       - name: 使用安装目录的默认读取权限运行 Windows 工作区测试
         if: runner.os == 'Windows'
         run: |
-          $env:CARGO_TARGET_DIR = Join-Path $env:ProgramFiles "WingApi-CI"
+          $env:CARGO_TARGET_DIR = "${{ steps.version.outputs.test_target }}"
           cargo test --workspace --locked --no-fail-fast -- --test-threads=4
       - name: 打包 Windows 和 Linux
         if: runner.os != 'macOS'
@@ -71,6 +95,9 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
+          # 固定路径映射参数，避免临时目录变化让所有发行依赖重新编译。
+          mkdir -p "$GITHUB_WORKSPACE/target/wingapi-tmp"
+          export TMPDIR="$GITHUB_WORKSPACE/target/wingapi-tmp"
           ./scripts/build-macos.sh
           target/WingApi.app/Contents/MacOS/wingapi-cli verify
           target/WingApi.app/Contents/MacOS/wingapi-cli --project examples/orbit-books check
