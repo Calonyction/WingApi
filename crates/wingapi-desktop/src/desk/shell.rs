@@ -110,6 +110,7 @@ impl TabChange {
 pub(super) struct TabPosition {
     width: f32,
     dx: f32,
+    enter: f32,
     pub pinned: bool,
 }
 
@@ -177,7 +178,9 @@ impl TabBar {
         } else {
             pinned as f32
         };
-        let remaining = (progress - pinned as f32).abs().min(1.);
+        let count_shift = change_motion(ui, "tab-count", tabs.len(), cpui::MotionEffect::Reorder);
+        let pinning = (progress - pinned as f32).abs().min(1.);
+        let remaining = pinning.max(count_shift.abs());
         if remaining > 0. {
             theme.motion_effects.reorder = false;
         }
@@ -209,8 +212,15 @@ impl TabBar {
                             |prev| {
                                 if remaining == 0. {
                                     *prev = x;
+                                    return 0.;
                                 }
-                                (*prev - x) * remaining
+                                let distance = *prev - x;
+                                // 批量关闭时最多移动一个标签宽度，避免整排从屏幕外滑入。
+                                if pinning > 0. {
+                                    distance * remaining
+                                } else {
+                                    distance.clamp(-width - 4., width + 4.) * remaining
+                                }
                             },
                         );
                         slots.push((i, dx));
@@ -224,6 +234,11 @@ impl TabBar {
                                     let pos = TabPosition {
                                         width,
                                         dx,
+                                        enter: if i == self.active {
+                                            count_shift.max(0.)
+                                        } else {
+                                            0.
+                                        },
                                         pinned: fixed,
                                     };
                                     if draw(ui, i, r, pos) {
@@ -254,7 +269,16 @@ pub(super) struct Tab<'a> {
 impl Tab<'_> {
     pub(super) fn show(self, ui: &mut Ui<'_>, r: &cpui::Response, position: TabPosition) -> bool {
         let t = ui.theme();
-        let TabPosition { width, dx, .. } = position;
+        let TabPosition {
+            width, dx, enter, ..
+        } = position;
+        let active = u8::from(self.active) as f32;
+        let active = if t.motion_enabled(cpui::MotionEffect::Feedback) {
+            ui.animate("selected", active)
+        } else {
+            active
+        };
+        let base = if r.hovered() { t.muted } else { t.surface };
         ui.row()
             .w(width)
             .h(TAB)
@@ -262,19 +286,14 @@ impl Tab<'_> {
             .gap(5)
             .rounded(7)
             .items_center()
-            .offset(dx, 0)
-            .bg(if self.active {
-                selected(t)
-            } else if r.hovered() {
-                t.muted
-            } else {
-                t.surface
-            })
+            .offset(dx, (4. * enter).round())
+            .opacity(1. - 0.65 * enter)
+            .bg(base.mix(selected(t), active))
             .children(|ui| {
                 if let Some(icon) = self.icon {
                     ui.icon(icon)
                         .size(13)
-                        .text_color(if self.active { blue(t) } else { dim(t) });
+                        .text_color(dim(t).mix(blue(t), active));
                 } else {
                     ui.icon(I::Pin).size(13).text_color(blue(t));
                 }
@@ -287,7 +306,7 @@ impl Tab<'_> {
     }
 }
 
-fn tree_arrow(ui: &mut Ui<'_>, closed: bool) -> bool {
+fn tree_arrow(ui: &mut Ui<'_>, closed: bool, remaining: f32) -> bool {
     let mut t = ui.theme();
     t.foreground = dim(t);
     t.font_size_sm -= 2.;
@@ -296,7 +315,34 @@ fn tree_arrow(ui: &mut Ui<'_>, closed: bool) -> bool {
     } else {
         I::ChevronDown
     };
-    ui.with_theme(t, |ui| tool(ui, icon, tr("展开或折叠")))
+    let label = tr("展开或折叠");
+    ui.stack().children(|ui| {
+        if remaining == 0. {
+            return ui.with_theme(t, |ui| tool(ui, icon, label));
+        }
+        // CPUI 按钮保留原来的点击区域、焦点和提示，只在旋转期间绘制两段折线。
+        let clicked = ui
+            .button(label)
+            .small()
+            .ghost()
+            .icon(icon)
+            .icon_size(0)
+            .icon_only()
+            .tooltip(label)
+            .clicked();
+        let size = t.control_height_sm;
+        ui.canvas(size, size).pointer_events_none().paint(|p| {
+            let turn = if closed { remaining } else { 1. - remaining };
+            let (sin, cos) = (turn * std::f32::consts::FRAC_PI_2).sin_cos();
+            let center = size * 0.5;
+            let point = |x: f32, y: f32| (center + x * cos - y * sin, center + x * sin + y * cos);
+            let tip = point(1.5, 0.);
+            for y in [-3., 3.] {
+                p.line(point(-1.5, y), tip, 1.4, t.foreground);
+            }
+        });
+        clicked
+    })
 }
 
 pub(super) fn method_label(ui: &mut Ui<'_>, method: &str) {
@@ -1041,13 +1087,39 @@ impl Desk {
         if rows.is_empty() {
             ui.text(tr("暂无匹配的请求")).text_sm().muted();
         }
+        // 仅记录最近一次手动展开的行。整棵树共用一个进度，不改变虚拟列表的行高。
+        let (pivot, closing, phase) = ui.local("tree-toggle", || (0usize, false, false));
+        let target = u8::from(phase) as f32;
+        let remaining = if tree && t.motion_enabled(cpui::MotionEffect::Feedback) {
+            (target - ui.animate_with("tree-toggle", target, motion(FOLDER_MS))).abs()
+        } else {
+            0.
+        };
+        let affected = if remaining > 0. && pivot < rows.len() {
+            rows[pivot + 1..]
+                .iter()
+                .take(8)
+                .take_while(|next| closing || next.depth > rows[pivot].depth)
+                .count()
+        } else {
+            0
+        };
+        let mut changed = None;
         let list = ui
             .list(rows.len())
             .fill()
             .row_height(if tree { 28 } else { 44 })
             .scroll_smooth()
-            .show(|ui, row| {
-                let row = &rows[row];
+            .show(|ui, index| {
+                let row = &rows[index];
+                let turn = if index == pivot { remaining } else { 0. };
+                let reveal = if index > pivot && index - pivot <= affected {
+                    remaining * (1. - (index - pivot - 1) as f32 / 8.)
+                } else {
+                    0.
+                };
+                let offset = (4. * reveal).round();
+                let (dx, dy) = if closing { (0., offset) } else { (-offset, 0.) };
                 let folder = &row.folder;
                 let indent = row.depth.min(8) * 14;
                 let c = &self.ws.manifest.services[row.collection];
@@ -1072,6 +1144,8 @@ impl Desk {
                         .row()
                         .w_fill()
                         .h(if tree { 26 } else { 42 })
+                        .offset(dx, dy)
+                        .opacity(1. - 0.45 * reveal)
                         .pl(if !tree {
                             6
                         } else if row.count > 0 {
@@ -1088,8 +1162,9 @@ impl Desk {
                         .children_with_response(|ui| {
                             if row.count > 0 {
                                 let key = format!("case:{}", d.id);
-                                if tree_arrow(ui, self.collapsed.contains(&key)) {
+                                if tree_arrow(ui, self.collapsed.contains(&key), turn) {
                                     toggle(&mut self.collapsed, &key);
+                                    changed = Some((index, self.collapsed.contains(&key), !phase));
                                     toggled = true;
                                 }
                             }
@@ -1137,10 +1212,13 @@ impl Desk {
                         .map_or_else(|| c.id.clone(), |f| format!("{}/{f}", c.id));
                     let current = folder.is_none() && self.pages[self.active].item.service == c.id;
                     let active = ui.local(("tree-actions", &key), || false);
+                    let mut turn_requested = false;
                     let (more, row) = ui
                         .row()
                         .w_fill()
                         .h(26)
+                        .offset(dx, dy)
+                        .opacity(1. - 0.45 * reveal)
                         .pl(indent)
                         .items_center()
                         .gap(2)
@@ -1151,8 +1229,9 @@ impl Desk {
                                 && !self.sidebar.collection_has_children(row.collection)
                             {
                                 ui.row().w(t.control_height_sm).children(|_| {});
-                            } else if tree_arrow(ui, self.collapsed.contains(&key)) {
-                                toggle(&mut self.collapsed, &key)
+                            } else {
+                                turn_requested =
+                                    tree_arrow(ui, self.collapsed.contains(&key), turn);
                             }
                             ui.row()
                                 .w_fill()
@@ -1219,8 +1298,9 @@ impl Desk {
                                         .response()
                                 })
                         });
-                    if row.clicked() {
-                        toggle(&mut self.collapsed, &key)
+                    if row.clicked() || turn_requested {
+                        toggle(&mut self.collapsed, &key);
+                        changed = Some((index, self.collapsed.contains(&key), !phase));
                     }
                     let mut actions = |ui: &mut Ui<'_>| {
                         if ui.menu_item(tr("新建请求")).icon(I::FilePlus).clicked() {
@@ -1254,6 +1334,10 @@ impl Desk {
                     }
                 }
             });
+        if let Some(change) = changed {
+            ui.local_mut("tree-toggle", || change, |state| *state = change);
+            ui.request_repaint();
+        }
         if reveal {
             let key = &self.current().item.id;
             if let Some(row) = rows

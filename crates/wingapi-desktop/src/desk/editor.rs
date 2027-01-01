@@ -1111,9 +1111,21 @@ impl Desk {
                     });
                 let p = self.page();
                 p.output = indices[section];
+                // 只在请求状态变化时反馈，流式正文与接收字节数不触发重播。
+                let state = if p.job.is_some() {
+                    1
+                } else if !p.error.is_empty() {
+                    2
+                } else if p.res.is_some() {
+                    3
+                } else {
+                    0
+                };
+                let shift =
+                    change_motion(ui, "response-state", state, cpui::MotionEffect::Feedback).abs();
                 if !p.error.is_empty() {
                     ui.text(notice(&p.error))
-                        .text_color(t.danger)
+                        .text_color(t.danger.mix(t.foreground, 0.4 * shift))
                         .w_fill()
                         .truncate();
                 }
@@ -1125,7 +1137,8 @@ impl Desk {
                 p.view.poll(&mut p.pretty, &mut p.tree);
                 let Some(r) = &mut p.res else {
                     if p.job.is_some() {
-                        ui.column().fill().center().children(|ui| {
+                        ui.row().fill().center().gap(8).children(|ui| {
+                            ui.spinner().size(15);
                             ui.text(tr("正在等待响应…")).muted();
                         });
                         return;
@@ -1148,13 +1161,18 @@ impl Desk {
                     .gap(8)
                     .items_center()
                     .children(|ui| {
-                        ui.text(if p.job.is_some() {
-                            tr("接收中").to_owned()
-                        } else {
-                            r.status.to_string()
-                        })
-                        .text_color(if r.status < 400 { t.success } else { t.danger })
-                        .font_semibold();
+                        ui.row()
+                            .offset(0, (3. * shift).round())
+                            .opacity(1. - 0.55 * shift)
+                            .children(|ui| {
+                                if p.job.is_some() {
+                                    ui.badge(tr("接收中")).primary();
+                                } else if r.status < 400 {
+                                    ui.badge(r.status).success();
+                                } else {
+                                    ui.badge(r.status).danger();
+                                }
+                            });
                         ui.text(format!(
                             "{} ms    {}",
                             r.elapsed_ms,

@@ -144,26 +144,35 @@ impl Panel {
             }
             line(ui);
             ui.key(("protocol", self.tab), |ui| {
-                ui.column().fill().p(pad).gap(10).children(|ui| {
-                    if self.tab == 0 {
-                        if let Some(jump) = self.graphql(ui, desk) {
-                            desk.jump_variable(ui, jump)
-                        }
-                    } else if self.tab == 3 {
-                        self.sse.get_or_insert_default().render(ui, desk);
-                    } else if self.tab >= 4 {
-                        self.live[self.tab - 4].get_or_insert_default().render(
-                            ui,
-                            desk,
-                            self.tab == 5,
-                        );
-                    } else {
-                        self.sockets[self.tab - 1].get_or_insert_default().render(
-                            ui,
-                            self.tab == 2,
-                            desk,
-                        );
-                    }
+                // 首次进入与切换协议共用 CPUI 入场进度，只构建当前会话。
+                let from = ui.local("direction", || if self.tab < old { -6. } else { 6. });
+                ui.reveal("panel", true).children(|ui, shown| {
+                    ui.column()
+                        .fill()
+                        .p(pad)
+                        .gap(10)
+                        .translate((from * (1. - shown)).round(), 0)
+                        .children(|ui| {
+                            if self.tab == 0 {
+                                if let Some(jump) = self.graphql(ui, desk) {
+                                    desk.jump_variable(ui, jump)
+                                }
+                            } else if self.tab == 3 {
+                                self.sse.get_or_insert_default().render(ui, desk);
+                            } else if self.tab >= 4 {
+                                self.live[self.tab - 4].get_or_insert_default().render(
+                                    ui,
+                                    desk,
+                                    self.tab == 5,
+                                );
+                            } else {
+                                self.sockets[self.tab - 1].get_or_insert_default().render(
+                                    ui,
+                                    self.tab == 2,
+                                    desk,
+                                );
+                            }
+                        });
                 });
             });
         });

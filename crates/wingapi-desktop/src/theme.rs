@@ -93,6 +93,31 @@ pub fn motion(ms: u32) -> Motion {
     Motion::new(ms as f32 / 1000.).cubic_bezier(1. / 3., 1., 2. / 3., 1.)
 }
 
+// 每次切换只驱动一个过渡值，正负表示方向。首次显示和静止时均返回零。
+pub fn change_motion(
+    ui: &mut Ui<'_>,
+    key: &'static str,
+    value: usize,
+    effect: cpui::MotionEffect,
+) -> f32 {
+    if !ui.theme().motion_enabled(effect) {
+        return 0.;
+    }
+    let (target, direction) = ui.local_mut(
+        key,
+        || (value, false, 1.),
+        |(last, phase, dir)| {
+            if *last != value {
+                *dir = if value > *last { 1. } else { -1. };
+                *last = value;
+                *phase = !*phase;
+            }
+            (u8::from(*phase) as f32, *dir)
+        },
+    );
+    direction * (target - ui.animate_with(key, target, motion(SLIDE_MS))).abs()
+}
+
 pub fn tool(ui: &mut Ui<'_>, icon: IconName, title: &str) -> bool {
     ui.button(title)
         .small()

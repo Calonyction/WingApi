@@ -2308,6 +2308,20 @@ fn login_extract_and_reuse() {
     assert!(raw[1].contains("authorization: bearer test-session-77"));
 }
 #[test]
+fn default_appearance_is_dark_and_preserves_saved_modes() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("preferences.json");
+    let mode = || serde_json::to_value(Preferences::load(dir.path())).unwrap()["mode"].clone();
+    assert_eq!(mode(), "dark");
+    std::fs::write(&path, "{}").unwrap();
+    assert_eq!(mode(), "dark");
+    for saved in ["light", "system", "dark"] {
+        std::fs::write(&path, json!({"mode": saved}).to_string()).unwrap();
+        assert_eq!(mode(), saved);
+    }
+}
+
+#[test]
 fn appearance_language_and_split() {
     let mut w = Window::desktop();
     assert!(w.ctx.theme().accent == cpui::Color::hex(0xce3f17));
@@ -2333,6 +2347,9 @@ fn appearance_language_and_split() {
     w.click_label("紫色");
     w.ready();
     assert!(w.ctx.theme().accent == cpui::Color::hex(0x7955cb));
+    w.click_label("浅色");
+    w.ready();
+    assert!(!w.ctx.theme().is_dark());
     w.click_label("深色");
     w.ready();
     assert!(w.ctx.theme().is_dark());
@@ -2365,8 +2382,11 @@ fn appearance_language_and_split() {
     assert!(w.ctx.theme().accent == cpui::Color::hex(0x7955cb));
     w.click_label("外观");
     w.ready();
+    w.click_label("浅色");
+    w.ready();
     w.click_label("恢复默认");
     w.ready();
+    assert!(w.ctx.theme().is_dark());
     w.click_label("完成");
     w.ready();
     assert!(w.app.preferences == Preferences::default());
@@ -6834,4 +6854,54 @@ fn sse_panel_receives_before_eof_and_cancels_without_history() {
     w.center("连接");
     server.join().unwrap();
     assert!(w.app.state.history.is_empty());
+}
+
+#[test]
+fn tab_motion_settles_and_respects_disabled_motion() {
+    for enabled in [true, false] {
+        let mut w = Window::desktop();
+        if !enabled {
+            let mut t = *w.ctx.theme();
+            t.motion = 0.;
+            w.ctx.set_theme(t);
+            w.ready();
+        }
+        w.app.open(Item::new("A", "GET", "/a"), false);
+        w.ready();
+        w.app.open(Item::new("B", "GET", "/b"), false);
+        w.tick(16);
+        let start = w.tab_center("B");
+        w.ready();
+        let end = w.tab_center("B");
+        assert_eq!(start.1 > end.1, enabled, "{start:?} {end:?}");
+        w.app.close(0);
+        w.tick(16);
+        let moving = w.tab_center("B");
+        w.ready();
+        let settled = w.tab_center("B");
+        assert_eq!(moving.0 > settled.0, enabled, "{moving:?} {settled:?}");
+        assert_eq!(w.app.current().item.name, "B");
+        w.tick(16);
+        assert_eq!(w.tab_center("B"), settled);
+    }
+}
+
+#[test]
+fn rapid_folder_toggle_keeps_one_target_and_stops_repainting() {
+    let mut w = Window::desktop();
+    let mut item = Item::new("查找书籍", "GET", "/books");
+    item.service = w.app.ws.manifest.services[0].id.clone();
+    w.app.ws.save(&item).unwrap();
+    w.ready();
+    let arrow = w.center("展开或折叠");
+    for closed in [true, false, true, false] {
+        w.click(arrow.0, arrow.1);
+        assert_eq!(w.app.collapsed.contains(&item.service), closed);
+        assert_eq!(w.center("展开或折叠"), arrow);
+    }
+    w.ctx.input.pointer = None;
+    w.ready();
+    assert_eq!(w.app.sidebar.matches, [0]);
+    w.ctx.input.time = Some(w.time + Duration::from_millis(16));
+    assert!(!w.ctx.frame(&mut w.target, &mut w.app).repaint);
 }

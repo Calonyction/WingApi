@@ -9,9 +9,9 @@ pub(super) use fonts::{editor_theme, with_editor};
 #[derive(Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Mode {
-    #[default]
     System,
     Light,
+    #[default]
     Dark,
 }
 
@@ -63,7 +63,7 @@ pub(super) struct Preferences {
 impl Default for Preferences {
     fn default() -> Self {
         Self {
-            mode: Mode::System,
+            mode: Mode::default(),
             accent: Accent::default(),
             language: Language::default(),
             auto_save: true,
@@ -662,17 +662,30 @@ impl Desk {
                     });
                     return;
                 }
+                let shift = change_motion(
+                    ui,
+                    "settings-page",
+                    page as usize,
+                    cpui::MotionEffect::Feedback,
+                );
+                let y = (5. * shift).round();
                 ui.key(page, |ui| {
                     if page == Page::Keys {
-                        ui.column().fill().px(pad).gap(10).children(|ui| {
-                            panel.editor.show(ui, &mut self.shortcuts, &self.dir);
-                        });
+                        ui.column()
+                            .fill()
+                            .px(pad)
+                            .gap(10)
+                            .translate(0, y)
+                            .children(|ui| {
+                                panel.editor.show(ui, &mut self.shortcuts, &self.dir);
+                            });
                     } else {
                         ui.scroll().fill().children(|ui| {
                             ui.column()
                                 .w_fill()
                                 .px(pad)
                                 .pb(24)
+                                .translate(0, y)
                                 .gap(20)
                                 .children(|ui| match page {
                                     Page::General => general(ui, &mut self.preferences),
