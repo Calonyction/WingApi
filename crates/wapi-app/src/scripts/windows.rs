@@ -58,9 +58,9 @@ pub(super) fn forward(session: bool) -> Result<()> {
     });
     let mut output = child.stdout.take().ok_or("脚本输出不可用")?;
     io::copy(&mut output, &mut io::stdout()).map_err(|e| e.to_string())?;
-    if child.wait(None).ok() == Some(0) {
-        Ok(())
-    } else {
-        Err("脚本执行失败".into())
+    match child.wait(None) {
+        Ok(0) => Ok(()),
+        Ok(code) => Err(format!("脚本执行失败 · 退出码 {code}")),
+        Err(err) => Err(format!("无法获取脚本退出码 · {err}")),
     }
 }

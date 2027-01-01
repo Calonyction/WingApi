@@ -296,7 +296,7 @@ fn legacy_crypto_works_without_host_or_external_programs() {
         .unwrap();
     serde_json::to_writer(child.stdin.take().unwrap(), &input).unwrap();
     let out = child.wait_with_output().unwrap();
-    assert!(out.status.success());
+    assert!(out.status.success(), "{out:?}");
     let result: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(result["writes"][0]["value"], "ok");
 }
@@ -394,7 +394,7 @@ fn postman_web_crypto_and_visualizer_use_only_builtin_apis() {
         .unwrap();
     serde_json::to_writer(child.stdin.take().unwrap(), &payload).unwrap();
     let out = child.wait_with_output().unwrap();
-    assert!(out.status.success());
+    assert!(out.status.success(), "{out:?}");
     let result: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     let text = result["visual"].as_str().unwrap();
     assert!(text.contains("离线验证2") && !text.contains("script"));
