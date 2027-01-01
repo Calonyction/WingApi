@@ -2523,12 +2523,15 @@ fn default_orange_and_original_blue_in_both_modes() {
     assert!(blue(light) == cpui::Color::hex(0xb23511));
     assert!(blue(dark) == cpui::Color::hex(0xff936c));
     w.ctx.set_themes(light, dark);
-    w.ctx.set_appearance(Appearance::Light);
+    w.ctx.set_appearance(Appearance::Dark);
     w.ready();
     w.click_label("应用设置");
     w.ready();
     w.click_label("外观");
     w.ready();
+    w.click_label("浅色");
+    w.ready();
+    assert!(!w.ctx.theme().is_dark());
     w.click_label("蓝色");
     w.ready();
     assert!(Preferences::load(&w.app.dir).themes()[0].accent == cpui::Color::hex(0x2b66d2));
