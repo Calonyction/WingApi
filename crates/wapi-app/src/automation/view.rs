@@ -398,7 +398,7 @@ pub(super) fn git(ws: &Workspace, name: &str, args: &Value) -> Result<Value> {
     let err = Fault("GIT_ERROR", "请检查本地 Git 仓库和文件状态");
     let repo = Repo::open(&ws.root).map_err(|_| err)?;
     let file = if let Some(id) = args["id"].as_str() {
-        Some(ws.item_path(id).and_then(|p| p.to_str()).ok_or(MISSING)?)
+        Some(ws.git_item_path(id).ok_or(MISSING)?)
     } else {
         None
     };
@@ -429,7 +429,7 @@ pub(super) fn git(ws: &Workspace, name: &str, args: &Value) -> Result<Value> {
             let n = (args["offset"].as_u64().unwrap_or(0)
                 + args["limit"].as_u64().unwrap_or(20)
                 + 1) as usize;
-            let log = repo.log(file, n).map_err(|_| err)?;
+            let log = repo.log(file.as_deref(), n).map_err(|_| err)?;
             Ok(page(
                 args,
                 log.rows
@@ -447,7 +447,7 @@ pub(super) fn git(ws: &Workspace, name: &str, args: &Value) -> Result<Value> {
                 Side::Working
             };
             let diff = repo
-                .diff(file.unwrap_or("wapi.yaml"), &side)
+                .diff(file.as_deref().unwrap_or("wapi.yaml"), &side)
                 .map_err(|_| err)?;
             Ok(page(
                 args,

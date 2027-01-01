@@ -79,7 +79,11 @@ mod tests {
             assert_eq!(session.previous, Some((0, Some(2))));
             assert!(Session::open(&tmp).is_err());
             session.remember(1, None).unwrap();
-            assert_eq!(fs::read(tmp.join("session-v1")).unwrap(), [1, 255]);
+            // Windows 文件锁排斥第二个读句柄，直接使用持锁句柄核对落盘内容。
+            session.file.rewind().unwrap();
+            let mut saved = Vec::new();
+            session.file.read_to_end(&mut saved).unwrap();
+            assert_eq!(saved, [1, 255]);
         }
         assert_eq!(Session::open(&tmp).unwrap().previous, None);
         fs::remove_file(tmp.join("session-v1")).unwrap();

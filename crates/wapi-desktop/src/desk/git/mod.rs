@@ -396,7 +396,7 @@ impl Panel {
                         .iter()
                         .filter_map(|item| {
                             Some((
-                                ws.item_path(&item.id)?.to_str()?.to_owned(),
+                                ws.git_item_path(&item.id)?,
                                 item.name.clone(),
                             ))
                         })
@@ -668,7 +668,7 @@ mod tests {
         d.service = ws.manifest.services[0].id.clone();
         ws.save(&d).unwrap();
         let repo = Repo::init(&dir).unwrap();
-        let path = ws.item_path(&d.id).unwrap().to_str().unwrap().to_owned();
+        let path = ws.git_item_path(&d.id).unwrap();
         repo.stage(std::slice::from_ref(&path), true).unwrap();
         assert_eq!(
             suggest(&repo, vec![path.clone()], "", 0).unwrap(),

@@ -3743,7 +3743,17 @@ fn graphql_variable_cards_only_on_templates() {
     w.key(Key::Enter);
     w.ctx.input.text = "/graphql".into();
     w.ready();
-    w.hover_field("GraphQL 地址", 94.);
+    // 字体宽度随平台变化，在模板文字范围内寻找实际悬停位置。
+    let hover_template = |w: &mut Window, label: &str| {
+        for x in [88., 76., 100., 64.] {
+            w.hover_field(label, x);
+            if w.ctx.accessibility().nodes.iter().any(|(_, n)| n.label() == Some("复制变量值")) {
+                return;
+            }
+        }
+        panic!("未显示变量卡片 · {label}");
+    };
+    hover_template(&mut w, "GraphQL 地址");
     w.click_label("复制变量值");
     assert_eq!(w.clipboard.take().as_deref(), Some("graphql.example.org"));
     w.click_label("Variables JSON");
@@ -3762,7 +3772,7 @@ fn graphql_variable_cards_only_on_templates() {
     w.click_label("请求头 JSON");
     w.ctx.input.text = r#"{"id":"{{host}}"}"#.into();
     w.ready();
-    w.hover_field("请求头 JSON", 87.);
+    hover_template(&mut w, "请求头 JSON");
     w.click_label("复制变量值");
     assert_eq!(w.clipboard.as_deref(), Some("graphql.example.org"));
 }

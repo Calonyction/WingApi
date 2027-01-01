@@ -56,7 +56,13 @@ jobs:
           }
           "${env:ProgramFiles(x86)}\Inno Setup 6" >> $env:GITHUB_PATH
       - name: 运行工作区测试
+        if: runner.os != 'Windows'
         run: cargo test --workspace --locked --no-fail-fast -- --test-threads=4
+      - name: 使用安装目录的默认读取权限运行 Windows 工作区测试
+        if: runner.os == 'Windows'
+        run: |
+          $env:CARGO_TARGET_DIR = Join-Path $env:ProgramFiles "Wapi-CI"
+          cargo test --workspace --locked --no-fail-fast -- --test-threads=4
       - name: 打包 Windows 和 Linux
         if: runner.os != 'macOS'
         run: python scripts/build-desktop.py

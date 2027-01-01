@@ -41,7 +41,7 @@ pub(super) fn start(session: bool) -> Result<LaunchedIo> {
         ..Default::default()
     };
     launch_in_container_with_io(caps, &opts)
-        .map_err(|_| "无法启动脚本 AppContainer，请检查程序的读取和执行权限".into())
+        .map_err(|e| format!("无法启动脚本 AppContainer，请检查程序的读取和执行权限 · {e}"))
 }
 
 // 直接运行内部命令时也必须先隔离。正常请求由宿主直接启动容器，无需转发。

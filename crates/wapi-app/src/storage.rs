@@ -256,7 +256,23 @@ impl Store {
         if dir.is_symlink() || !dir.is_dir() {
             return Err("项目本地变量目录无效".into());
         }
+        #[cfg(unix)]
         let lock = fs::File::open(&dir).map_err(|e| e.to_string())?;
+        // Windows 无法直接锁定目录，用同一目录下的独立文件协调读写。
+        #[cfg(windows)]
+        let lock = {
+            let path = dir.join(".lock");
+            if path.is_symlink() {
+                return Err("本地变量锁不能是符号链接".into());
+            }
+            fs::File::options()
+                .read(true)
+                .write(true)
+                .create(true)
+                .truncate(false)
+                .open(path)
+                .map_err(|e| e.to_string())?
+        };
         lock.try_lock()
             .map_err(|_| "项目本地变量正在写入，请重试")?;
         let ignore = dir.join(".gitignore");

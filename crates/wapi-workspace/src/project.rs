@@ -285,6 +285,11 @@ impl Workspace {
     pub fn item_path(&self, id: &str) -> Option<&Path> {
         self.saved.get(id)?.0.strip_prefix(&self.root).ok()
     }
+    // Git 的路径分隔符在所有平台上都是正斜杠。
+    pub fn git_item_path(&self, id: &str) -> Option<String> {
+        let path = self.item_path(id)?.to_str()?;
+        Some(path.replace(std::path::MAIN_SEPARATOR, "/"))
+    }
     pub fn git_file(&self) -> Option<&Path> {
         self.head.as_ref().map(|(p, _)| p.as_path())
     }
