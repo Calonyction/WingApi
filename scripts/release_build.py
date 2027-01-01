@@ -34,7 +34,7 @@ def path_map():
     return paths
 
 
-def release_env():
+def release_env(target=None):
     env = os.environ.copy()
     if sys.platform == "linux":
         BUILD_TMP.mkdir(parents=True, exist_ok=True)
@@ -50,7 +50,20 @@ def release_env():
         flags = env["CARGO_ENCODED_RUSTFLAGS"].split("\x1f")
     else:
         flags = env.get("RUSTFLAGS", "").split()
-    for old, new in sorted(path_map().items(), key=lambda pair: len(pair[0])):
+    paths = path_map()
+    if sys.platform == "win32":
+        # Rust 可能使用带设备前缀或小写盘符的规范路径。
+        for path, dest in list(paths.items()):
+            if len(path) > 2 and path[1] == ":":
+                for drive in (path[0].lower(), path[0].upper()):
+                    name = drive + path[1:]
+                    paths[name] = dest
+                    paths["\\\\?\\" + name] = dest
+        host = target or subprocess.check_output(["rustc", "-vV"], cwd=ROOT, text=True)
+        if "-windows-msvc" in host:
+            # MSVC 链接器独立写入调试信息，发行程序中只记录 PDB 文件名。
+            flags.append("-Clink-arg=/PDBALTPATH:%_PDB%")
+    for old, new in sorted(paths.items(), key=lambda pair: len(pair[0])):
         flags.append(f"--remap-path-prefix={old}={new}")
     env["CARGO_ENCODED_RUSTFLAGS"] = "\x1f".join(filter(None, flags))
     return env
@@ -61,8 +74,12 @@ def check_paths(program):
     for prefix, category in path_map().items():
         for separator in ("/", "\\"):
             for encoding in ("utf-8", "utf-16-le"):
-                if (prefix + separator).encode(encoding).lower() in data:
-                    raise SystemExit(f"{program.name} 含有构建机路径（{category}），已停止打包")
+                offset = data.find((prefix + separator).encode(encoding).lower())
+                if offset != -1:
+                    # 只记录路径类型，避免构建日志显示原始目录。
+                    sample = data[offset:offset + 1024].decode(encoding, "ignore").split("\0", 1)[0]
+                    kind = next((k for k in (".pdb", ".rs", ".cpp", ".c", ".h") if k in sample), "其他")
+                    raise SystemExit(f"{program.name} 含有构建机路径（{category}, {kind}），已停止打包")
 
 
 def build(target=None):
@@ -71,7 +88,7 @@ def build(target=None):
     if target:
         command += ["--target", target]
     programs = {}
-    with subprocess.Popen(command, cwd=ROOT, env=release_env(), stdout=subprocess.PIPE) as proc:
+    with subprocess.Popen(command, cwd=ROOT, env=release_env(target), stdout=subprocess.PIPE) as proc:
         for line in proc.stdout:
             msg = json.loads(line)
             if msg.get("executable"):
