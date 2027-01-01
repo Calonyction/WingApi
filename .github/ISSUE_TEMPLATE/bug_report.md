@@ -1,11 +1,11 @@
 ---
 name: Bug report
-about: Describe a reproducible problem with Wapi
+about: Describe a reproducible problem with WingApi
 ---
 
 ## Environment
 
-Wapi version, operating system and installation method.
+WingApi version, operating system and installation method.
 
 ## How to reproduce
 

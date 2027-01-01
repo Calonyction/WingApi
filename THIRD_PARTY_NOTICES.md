@@ -1,6 +1,6 @@
 # Third-party notices
 
-Wapi uses [CPUI](licenses/CPUI.LICENSE), including its rendering and icon crates. The [upstream notice](licenses/CPUI.NOTICE) credits CPUI and Winc. The script runtime bundles [Moment.js 2.30.1](crates/wapi-app/vendor/README.md) under its [MIT license](crates/wapi-app/vendor/moment.LICENSE).
+WingApi uses [CPUI](licenses/CPUI.LICENSE), including its rendering and icon crates. The [upstream notice](licenses/CPUI.NOTICE) credits CPUI and Winc. The script runtime bundles [Moment.js 2.30.1](crates/wingapi-app/vendor/README.md) under its [MIT license](crates/wingapi-app/vendor/moment.LICENSE).
 
 ## Rust dependencies
 

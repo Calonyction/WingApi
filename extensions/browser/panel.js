@@ -49,7 +49,7 @@ function capture(entry) {
       if (result.ok) run.count++; else if ([400,413].includes(result.status)) run.dropped++; else throw Error();
       statusLine.textContent = run.origin + " · 已记录 " + run.count + " · 跳过 " + run.dropped;
     } catch {
-      if (active === run) stop("连接已断开，请检查 Wapi 配对地址");
+      if (active === run) stop("连接已断开，请检查 WingApi 配对地址");
     } finally { run.pending--; }
   };
   if (res.content.size > 0 && res.content.size <= 32768 && /json/i.test(res.content.mimeType)) entry.getContent(send);
@@ -70,5 +70,5 @@ document.querySelector("form").onsubmit = event => {
     button.textContent = "停止";
     statusLine.textContent = "正在记录 " + origin;
     chrome.devtools.network.onRequestFinished.addListener(capture);
-  } catch { statusLine.textContent = "请粘贴 Wapi 生成的完整配对地址"; }
+  } catch { statusLine.textContent = "请粘贴 WingApi 生成的完整配对地址"; }
 };

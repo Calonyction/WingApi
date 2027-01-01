@@ -1,6 +1,6 @@
 # Orbit Books API
 
-Explore a fictional library with Wapi. All names, identifiers and responses are examples.
+Explore a fictional library with WingApi. All names, identifiers and responses are examples.
 
 ## Try a local request
 

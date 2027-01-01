@@ -1,7 +1,7 @@
-<!-- wapi-source:ee4efb10a81aa7624aaf382228b88230 -->
+<!-- wingapi-source:ee4efb10a81aa7624aaf382228b88230 -->
 # Orbit Books API
 
-Explore a fictional library with Wapi. All names, identifiers and responses are examples.
+Explore a fictional library with WingApi. All names, identifiers and responses are examples.
 
 ## Try a local request
 

@@ -1,7 +1,7 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-default-members = ["crates/wapi-desktop"]
+default-members = ["crates/wingapi-desktop"]
 
 [workspace.package]
 version = "0.1.4"
@@ -11,11 +11,11 @@ license = "GPL-3.0-only"
 publish = false
 
 [workspace.dependencies]
-wapi-git = { path = "crates/wapi-git" }
-wapi-domain = { path = "crates/wapi-domain" }
-wapi-http = { path = "crates/wapi-http" }
-wapi-workspace = { path = "crates/wapi-workspace" }
-wapi-app = { path = "crates/wapi-app" }
+wingapi-git = { path = "crates/wingapi-git" }
+wingapi-domain = { path = "crates/wingapi-domain" }
+wingapi-http = { path = "crates/wingapi-http" }
+wingapi-workspace = { path = "crates/wingapi-workspace" }
+wingapi-app = { path = "crates/wingapi-app" }
 cpui = "=0.4.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = {version="1",features=["arbitrary_precision"]}

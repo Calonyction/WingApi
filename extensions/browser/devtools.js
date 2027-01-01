@@ -1,1 +1,1 @@
-chrome.devtools.panels.create("Wapi", "", "panel.html");
+chrome.devtools.panels.create("WingApi", "", "panel.html");

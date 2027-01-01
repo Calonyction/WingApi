@@ -13,7 +13,7 @@ OUT = ROOT / "target"
 # Linux 的 /tmp 也用于 X11 等系统服务。为构建分配独立目录，只匹配构建专用路径。
 BUILD_TMP = Path(tempfile.gettempdir())
 if sys.platform == "linux" and BUILD_TMP in (Path("/tmp"), Path("/var/tmp")):
-    BUILD_TMP = OUT / "wapi-tmp"
+    BUILD_TMP = OUT / "wingapi-tmp"
 
 
 def path_map():
@@ -90,7 +90,7 @@ def check_paths(program):
 
 def build(target=None):
     command = ["cargo", "build", "--locked", "--release", "--target-dir", str(OUT),
-               "-p", "wapi-desktop", "-p", "wapi-cli", "--message-format=json-render-diagnostics"]
+               "-p", "wingapi-desktop", "-p", "wingapi-cli", "--message-format=json-render-diagnostics"]
     if target:
         command += ["--target", target]
     programs = {}
@@ -101,7 +101,7 @@ def build(target=None):
                 programs[msg["target"]["name"]] = Path(msg["executable"])
         if proc.wait():
             raise SystemExit(proc.returncode)
-    for name in ("wapi", "wapi-desktop"):
+    for name in ("wingapi", "wingapi-desktop"):
         check_paths(programs[name])
     return programs
 
@@ -109,13 +109,13 @@ def build(target=None):
 def licenses(dest):
     dest.mkdir(parents=True, exist_ok=True)
     for source in (ROOT / "LICENSE", ROOT / "licenses/CPUI.LICENSE", ROOT / "licenses/CPUI.NOTICE",
-                   *(ROOT / "crates/wapi-app/vendor").glob("*.LICENSE")):
+                   *(ROOT / "crates/wingapi-app/vendor").glob("*.LICENSE")):
         shutil.copyfile(source, dest / source.name)
     # 安装包内的许可文件位于同一目录，源码仓库的相对链接需要调整。
     name = "THIRD_PARTY_NOTICES.md"
     text = (ROOT / name).read_text(encoding="utf-8")
-    text = text.replace("](licenses/", "](").replace("](crates/wapi-app/vendor/moment.LICENSE)", "](moment.LICENSE)")
-    text = text.replace("[Moment.js 2.30.1](crates/wapi-app/vendor/README.md)", "Moment.js 2.30.1")
+    text = text.replace("](licenses/", "](").replace("](crates/wingapi-app/vendor/moment.LICENSE)", "](moment.LICENSE)")
+    text = text.replace("[Moment.js 2.30.1](crates/wingapi-app/vendor/README.md)", "Moment.js 2.30.1")
     (dest / name).write_text(text.replace("[Cargo.lock](Cargo.lock)", "Cargo.lock"), encoding="utf-8")
 
 

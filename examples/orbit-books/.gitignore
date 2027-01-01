@@ -1,3 +1,5 @@
+.wingapi-local/
+.wingapi/
+.DS_Store
 .wapi-local/
 .wapi/
-.DS_Store

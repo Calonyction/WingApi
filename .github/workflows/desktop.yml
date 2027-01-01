@@ -33,7 +33,7 @@ jobs:
           import os, plistlib, re, tomllib
           from pathlib import Path
           version = tomllib.loads(Path("Cargo.toml").read_text())["workspace"]["package"]["version"]
-          info = plistlib.loads(Path("crates/wapi-desktop/assets/Info.plist").read_bytes())
+          info = plistlib.loads(Path("crates/wingapi-desktop/assets/Info.plist").read_bytes())
           if info["CFBundleShortVersionString"] != version:
               raise SystemExit("应用版本与 Cargo 版本不一致")
           if os.environ["GITHUB_REF_TYPE"] == "tag":
@@ -61,7 +61,7 @@ jobs:
       - name: 使用安装目录的默认读取权限运行 Windows 工作区测试
         if: runner.os == 'Windows'
         run: |
-          $env:CARGO_TARGET_DIR = Join-Path $env:ProgramFiles "Wapi-CI"
+          $env:CARGO_TARGET_DIR = Join-Path $env:ProgramFiles "WingApi-CI"
           cargo test --workspace --locked --no-fail-fast -- --test-threads=4
       - name: 打包 Windows 和 Linux
         if: runner.os != 'macOS'
@@ -72,28 +72,28 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
           ./scripts/build-macos.sh
-          target/Wapi.app/Contents/MacOS/wapi-cli verify
-          target/Wapi.app/Contents/MacOS/wapi-cli --project examples/orbit-books check
+          target/WingApi.app/Contents/MacOS/wingapi-cli verify
+          target/WingApi.app/Contents/MacOS/wingapi-cli --project examples/orbit-books check
           work="$(mktemp -d)"
           stage="$work/stage"
           mkdir "$stage"
-          ditto --noextattr --noqtn target/Wapi.app "$stage/Wapi.app"
+          ditto --noextattr --noqtn target/WingApi.app "$stage/WingApi.app"
           ln -s /Applications "$stage/Applications"
-          image="target/Wapi-$VERSION-macOS-$(uname -m).dmg"
-          hdiutil create -quiet -volname Wapi -srcfolder "$stage" -format UDZO "$work/Wapi.dmg"
-          cp "$work/Wapi.dmg" "$image"
+          image="target/WingApi-$VERSION-macOS-$(uname -m).dmg"
+          hdiutil create -quiet -volname WingApi -srcfolder "$stage" -format UDZO "$work/WingApi.dmg"
+          cp "$work/WingApi.dmg" "$image"
           hdiutil verify "$image"
       - name: 验证 Linux 安装及窗口启动
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y ./target/wapi_*.deb
-          wapi verify
-          export WAPI_STATE_DIR="$(mktemp -d)"
+          sudo apt-get install -y ./target/wingapi_*.deb
+          wingapi verify
+          export WINGAPI_STATE_DIR="$(mktemp -d)"
           xvfb-run -a bash -ec '
-            wapi-desktop &
+            wingapi-desktop &
             pid=$!
             trap "kill $pid" EXIT
-            timeout 20 xdotool search --sync --onlyvisible --pid "$pid" --name Wapi
+            timeout 20 xdotool search --sync --onlyvisible --pid "$pid" --name WingApi
           '
       - name: 验证 Windows 安装及窗口启动
         if: runner.os == 'Windows'
@@ -101,10 +101,10 @@ jobs:
           $setup = Get-Item target/*-Setup.exe -ErrorAction Stop
           $installer = Start-Process $setup.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait
           if ($installer.ExitCode -ne 0) { throw "安装失败" }
-          $env:WAPI_STATE_DIR = Join-Path $env:RUNNER_TEMP "Wapi smoke"
-          & "$env:ProgramFiles\Wapi\wapi.exe" verify
+          $env:WINGAPI_STATE_DIR = Join-Path $env:RUNNER_TEMP "WingApi smoke"
+          & "$env:ProgramFiles\WingApi\wingapi.exe" verify
           if ($LASTEXITCODE -ne 0) { throw "CLI 启动失败" }
-          $app = Start-Process "$env:ProgramFiles\Wapi\wapi-desktop.exe" -PassThru
+          $app = Start-Process "$env:ProgramFiles\WingApi\wingapi-desktop.exe" -PassThru
           try {
             for ($n = 0; $n -lt 100 -and !$app.HasExited -and ($app.MainWindowHandle -eq [IntPtr]::Zero); $n++) {
               Start-Sleep -Milliseconds 200
@@ -116,14 +116,14 @@ jobs:
           }
       - uses: actions/upload-artifact@v6
         with:
-          name: Wapi-${{ matrix.os }}
+          name: WingApi-${{ matrix.os }}
           if-no-files-found: error
           path: |
-            target/Wapi-*.dmg
-            target/Wapi-*.zip
-            target/Wapi-*-Setup.exe
-            target/Wapi-*.tar.gz
-            target/wapi_*.deb
+            target/WingApi-*.dmg
+            target/WingApi-*.zip
+            target/WingApi-*-Setup.exe
+            target/WingApi-*.tar.gz
+            target/wingapi_*.deb
 
   release:
     name: 发布 GitHub Release
@@ -141,7 +141,7 @@ jobs:
           sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v7
         with:
-          pattern: Wapi-*
+          pattern: WingApi-*
           path: dist
           merge-multiple: true
       - name: 核对六个安装包并发布
@@ -156,19 +156,19 @@ jobs:
           version="${tag#v}"
           version="${version%%-*}"
           assets=(
-            "Wapi-$version-macOS-arm64.dmg"
-            "Wapi-$version-macOS-x86_64.dmg"
-            "Wapi-$version-Windows-x86_64-Setup.exe"
-            "Wapi-$version-Windows-x86_64.zip"
-            "Wapi-$version-Linux-x86_64.tar.gz"
-            "wapi_${version}_amd64.deb"
+            "WingApi-$version-macOS-arm64.dmg"
+            "WingApi-$version-macOS-x86_64.dmg"
+            "WingApi-$version-Windows-x86_64-Setup.exe"
+            "WingApi-$version-Windows-x86_64.zip"
+            "WingApi-$version-Linux-x86_64.tar.gz"
+            "wingapi_${version}_amd64.deb"
           )
           for file in "${assets[@]}"; do
             [[ -f "$file" && -s "$file" && ! -L "$file" ]] || { echo "缺少发行文件 $file"; exit 1; }
           done
           sha256sum "${assets[@]}" > SHA256SUMS
           sha256sum -c SHA256SUMS
-          flags=(--verify-tag --title "Wapi $tag" --notes-file notes.md)
+          flags=(--verify-tag --title "WingApi $tag" --notes-file notes.md)
           if [[ "$tag" == *-* ]]; then flags+=(--prerelease --latest=false); fi
           awk -v heading="## $version" '
             /^## / { if (found) exit; found = ($0 == heading); next }

@@ -1,6 +1,6 @@
 {
   "single": {
-    "Wapi": [
+    "WingApi": [
       {
         "ms": 13.5,
         "received": 1
@@ -44,7 +44,7 @@
     ]
   },
   "delay": {
-    "Wapi": [
+    "WingApi": [
       {
         "ms": 1086.03,
         "received": 20
@@ -88,7 +88,7 @@
     ]
   },
   "catalog": {
-    "Wapi": [
+    "WingApi": [
       {
         "ms": 366.08,
         "received": 1000,

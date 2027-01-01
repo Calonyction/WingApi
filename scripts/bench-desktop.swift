@@ -44,7 +44,7 @@ func memory(_ pid: pid_t) -> (Int, UInt64) {
     return (n, total)
 }
 
-let clients = ["Wapi", "Postman", "Apifox"]
+let clients = ["WingApi", "Postman", "Apifox"]
 guard AXIsProcessTrusted() else { fail("需要辅助功能授权以验证最小化状态") }
 let pids: [pid_t] = clients.map { name in
     let apps = NSWorkspace.shared.runningApplications.filter {

@@ -15,33 +15,33 @@ from release_build import OUT, ROOT, build, licenses
 def deb(stage, version, arch):
     tree = stage.parent / "deb"
     (tree / "DEBIAN").mkdir(parents=True)
-    (tree / "DEBIAN/control").write_text(f"""Package: wapi
+    (tree / "DEBIAN/control").write_text(f"""Package: wingapi
 Version: {version}
 Architecture: {arch}
-Maintainer: Wapi
-Description: Wapi desktop API client and CLI
+Maintainer: WingApi
+Description: WingApi desktop API client and CLI
 Depends: libc6, libgcc-s1, libfontconfig1, libx11-6, libx11-xcb1, libxcb1, libxkbcommon0, libxkbcommon-x11-0, libxi6, libxcursor1, libxrandr2, libwayland-client0
 Recommends: ca-certificates, git, openssl, xdg-utils
 """)
-    for name in ["wapi", "wapi-desktop"]:
+    for name in ["wingapi", "wingapi-desktop"]:
         (tree / "usr/bin").mkdir(parents=True, exist_ok=True)
         shutil.copy2(stage / name, tree / "usr/bin")
-    shutil.copytree(stage / "Licenses", tree / "usr/share/doc/wapi")
+    shutil.copytree(stage / "Licenses", tree / "usr/share/doc/wingapi")
     icons = tree / "usr/share/icons/hicolor/scalable/apps"
     icons.mkdir(parents=True)
-    shutil.copy2(stage / "Wapi.svg", icons / "wapi.svg")
+    shutil.copy2(stage / "WingApi.svg", icons / "wingapi.svg")
     apps = tree / "usr/share/applications"
     apps.mkdir(parents=True)
-    (apps / "wapi.desktop").write_text("""[Desktop Entry]
+    (apps / "wingapi.desktop").write_text("""[Desktop Entry]
 Type=Application
-Name=Wapi
-Exec=wapi-desktop
-Icon=wapi
+Name=WingApi
+Exec=wingapi-desktop
+Icon=wingapi
 Terminal=false
 Categories=Development;Network;
 """)
     subprocess.run(["dpkg-deb", "--root-owner-group", "--build", tree,
-                    OUT / f"wapi_{version}_{arch}.deb"], check=True)
+                    OUT / f"wingapi_{version}_{arch}.deb"], check=True)
 
 
 def portable_owner(info):
@@ -63,14 +63,14 @@ def main():
         parser.error("仅支持 Windows 和 Linux GNU 的 x86_64 或 aarch64")
     metadata = json.loads(subprocess.check_output(["cargo", "metadata", "--locked", "--no-deps",
                           "--format-version=1"], cwd=ROOT))
-    version = next(p["version"] for p in metadata["packages"] if p["name"] == "wapi-desktop")
+    version = next(p["version"] for p in metadata["packages"] if p["name"] == "wingapi-desktop")
     binaries = build(args.target)
-    name = f"Wapi-{version}-{'Windows' if windows else 'Linux'}-{arch}"
+    name = f"WingApi-{version}-{'Windows' if windows else 'Linux'}-{arch}"
     OUT.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=OUT) as tmp:
-        stage = Path(tmp) / "Wapi"
+        stage = Path(tmp) / "WingApi"
         licenses(stage / "Licenses")
-        for binary in ("wapi", "wapi-desktop"):
+        for binary in ("wingapi", "wingapi-desktop"):
             shutil.copyfile(binaries[binary], stage / binaries[binary].name)
             (stage / binaries[binary].name).chmod(0o755)
         if windows:
@@ -82,9 +82,9 @@ def main():
                 subprocess.run(["iscc", f"/DStage={stage}", f"/DVersion={version}", f"/O{OUT}",
                                 f"/F{name}-Setup", ROOT / "scripts/windows.iss"], check=True)
         else:
-            shutil.copy2(ROOT / "crates/wapi-desktop/assets/Wapi.svg", stage)
+            shutil.copy2(ROOT / "crates/wingapi-desktop/assets/WingApi.svg", stage)
             with tarfile.open(OUT / (name + ".tar.gz"), "w:gz", compresslevel=6) as archive:
-                archive.add(stage, arcname="Wapi", filter=portable_owner)
+                archive.add(stage, arcname="WingApi", filter=portable_owner)
             if shutil.which("dpkg-deb"):
                 deb(stage, version, {"x86_64": "amd64", "aarch64": "arm64"}[arch])
     print(OUT / (name + (".zip" if windows else ".tar.gz")))

@@ -9,8 +9,8 @@ import tempfile
 import threading
 import time
 
-WAPI = Path(__file__).resolve().parents[1] / "target/release/wapi"
-CLIENTS = ["Wapi", "Postman", "Apifox"]
+WINGAPI = Path(__file__).resolve().parents[1] / "target/release/wingapi"
+CLIENTS = ["WingApi", "Postman", "Apifox"]
 SCENARIOS = {"single": 1, "delay": 20, "catalog": 1000}
 
 
@@ -38,7 +38,7 @@ def prepare(root, origin, scenario, count):
     ops.mkdir(parents=True)
     manifest = dict(kind="Project", format=1, id="project_lab", name="lab", minWriter="0.1.0",
                     services=[dict(id="lab", name="lab", baseUrl=origin)])
-    (folder / "wapi.yaml").write_text(json.dumps(manifest))
+    (folder / "wingapi.yaml").write_text(json.dumps(manifest))
     paths = [f"/books/{i}" for i in range(count)] if scenario == "catalog" else ["/" + scenario]
     repeat = count // len(paths)
     items, ids = [], []
@@ -57,11 +57,11 @@ def prepare(root, origin, scenario, count):
         item["metaInfo"] = dict(type="request")
     fox = folder / "lab.apifox-cli.json"
     fox.write_text(json.dumps(dict(apifoxCli="1.1", **collection)))
-    cmd = [WAPI, "--project", folder, "ai", "batch", "-", "--allow-collection", "lab",
+    cmd = [WINGAPI, "--project", folder, "ai", "batch", "-", "--allow-collection", "lab",
            "--allow-origin", origin, "--max-runs", str(count)]
     args = ["-n", str(repeat), "--silent"]
     return paths * repeat, {
-        "Wapi": (cmd, json.dumps(dict(parallel=1, requests=ids * repeat)).encode()),
+        "WingApi": (cmd, json.dumps(dict(parallel=1, requests=ids * repeat)).encode()),
         "Postman": (["postman", "collection", "run", pm, *args], b""),
         "Apifox": (["apifox", "run", fox, *args], b""),
     }
@@ -88,7 +88,7 @@ def compare(clients):
                     ms = round((time.perf_counter() - start) * 1000, 2)
                     if result.returncode or server.received != paths:
                         raise RuntimeError(name, scenario, result.returncode, len(server.received))
-                    if name == "Wapi":
+                    if name == "WingApi":
                         value = json.loads(result.stdout)
                         if value["finished"] != count or value["failed"]:
                             raise RuntimeError(scenario)

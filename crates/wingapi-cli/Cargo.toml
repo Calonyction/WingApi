@@ -1,0 +1,23 @@
+[package]
+name = "wingapi-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+wingapi-domain.workspace = true
+wingapi-app.workspace = true
+serde_json.workspace = true
+notify = { version = "8.2", default-features = false, features = ["macos_fsevent"] }
+
+[target.'cfg(windows)'.dependencies]
+uds_windows = "1.2"
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "wingapi"
+path = "src/main.rs"

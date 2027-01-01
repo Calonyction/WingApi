@@ -36,9 +36,9 @@ secrets/
 *.keystore
 *.jar
 
-# Wapi 的本地状态、撤销记录和临时文件
-/.wapi-state/
-/.wapi/
+# WingApi 的本地状态、撤销记录和临时文件
+/.wingapi-state/
+/.wingapi/
 /Projects/
 /preferences.json
 /last-folder
@@ -47,7 +47,7 @@ session-*.json
 catalog-v1-*.json
 activity-*.json
 undo-*.json
-.wapi-import_*/
+.wingapi-import_*/
 .saving_*
 
 # 未脱敏的接口导出、抓包和本地测试数据
@@ -60,4 +60,10 @@ undo-*.json
 *.postman_globals.json
 *.har
 
+.wingapi-local/
+
+# 旧版项目的本地数据仍需排除
 .wapi-local/
+/.wapi/
+/.wapi-state/
+.wapi-import_*/

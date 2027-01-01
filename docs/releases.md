@@ -1,17 +1,17 @@
-# Installing Wapi
+# Installing WingApi
 
-On the [Wapi Releases page](https://github.com/Calonyction/Wapi/releases), expand **Assets** under the version you want. If there is no release yet, [build from source](../CONTRIBUTING.md#build-from-source). Each package includes the desktop app and CLI.
+On the [WingApi Releases page](https://github.com/Calonyction/WingApi/releases), expand **Assets** under the version you want. If there is no release yet, [build from source](../CONTRIBUTING.md#build-from-source). Each package includes the desktop app and CLI.
 
 | Platform | File to choose | Getting started |
 | --- | --- | --- |
-| macOS, Apple Silicon | `macOS-arm64.dmg` | Drag Wapi to Applications. |
-| macOS, Intel | `macOS-x86_64.dmg` | Drag Wapi to Applications. |
+| macOS, Apple Silicon | `macOS-arm64.dmg` | Drag WingApi to Applications. |
+| macOS, Intel | `macOS-x86_64.dmg` | Drag WingApi to Applications. |
 | Windows x64 | `Windows-x86_64-Setup.exe` or `Windows-x86_64.zip` | Run the installer or extract the whole ZIP. |
-| Linux x64 | `amd64.deb` or `Linux-x86_64.tar.gz` | Use the Debian package on compatible systems or unpack the archive and run `wapi-desktop`. |
+| Linux x64 | `amd64.deb` or `Linux-x86_64.tar.gz` | Use the Debian package on compatible systems or unpack the archive and run `wingapi-desktop`. |
 
 Compare the file's SHA-256 digest with the matching line in `SHA256SUMS` before installing. Use `shasum -a 256 FILE` on macOS, `sha256sum FILE` on Linux or `Get-FileHash FILE -Algorithm SHA256` in PowerShell. A checksum checks file integrity. The macOS app uses an ad hoc signature and is not notarized. Windows and Linux packages are unsigned. Your OS may warn or block installation.
 
-Run `/Applications/Wapi.app/Contents/MacOS/wapi-cli verify` on macOS. On Windows run `.\wapi.exe verify` from the installation folder. On Linux use `wapi verify` after installing the Debian package or `./wapi verify` in the extracted directory.
+Run `/Applications/WingApi.app/Contents/MacOS/wingapi-cli verify` on macOS. On Windows run `.\wingapi.exe verify` from the installation folder. On Linux use `wingapi verify` after installing the Debian package or `./wingapi verify` in the extracted directory.
 
 ## For maintainers
 

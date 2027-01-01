@@ -2,7 +2,7 @@
 
 ## 0.1.4
 
-Wapi’s first public release brings the desktop app and CLI together around one local API project. Open a folder, send a request and review the changes in Git. No Wapi account is required.
+WingApi’s first public release brings the desktop app and CLI together around one local API project. Open a folder, send a request and review the changes in Git. No WingApi account is required.
 
 ### ✨ Features
 
@@ -15,13 +15,13 @@ Wapi’s first public release brings the desktop app and CLI together around one
 ### ⚡ Workflow improvements
 
 - Desktop HTTP and GraphQL requests now reuse same-origin cookies by default. Open **Settings → Cookies** to manage each project and environment independently.
-- Clear cookies individually or all at once. Wapi remembers the setting across restarts and keeps cookie values in memory only.
+- Clear cookies individually or all at once. WingApi remembers the setting across restarts and keeps cookie values in memory only.
 - Browse the API reference in a continuous sidebar that follows the current section.
 
 <details>
 <summary>中文更新日志</summary>
 
-Wapi 首次公开发布。桌面端与 CLI 共用本地 API 项目，打开文件夹即可调试接口、运行测试并通过 Git 评审变更，无需注册 Wapi 账号。
+WingApi 首次公开发布。桌面端与 CLI 共用本地 API 项目，打开文件夹即可调试接口、运行测试并通过 Git 评审变更，无需注册 WingApi 账号。
 
 ### ✨ 主要功能
 

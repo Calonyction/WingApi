@@ -4133,7 +4133,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "wapi-app"
+name = "wingapi-app"
 version = "0.1.4"
 dependencies = [
  "aes",
@@ -4167,26 +4167,26 @@ dependencies = [
  "tokio-rustls",
  "tokio-tungstenite",
  "url",
- "wapi-domain",
- "wapi-git",
- "wapi-http",
- "wapi-workspace",
+ "wingapi-domain",
+ "wingapi-git",
+ "wingapi-http",
+ "wingapi-workspace",
  "windows-native-keyring-store",
 ]
 
 [[package]]
-name = "wapi-cli"
+name = "wingapi-cli"
 version = "0.1.4"
 dependencies = [
  "notify",
  "serde_json",
  "uds_windows",
- "wapi-app",
- "wapi-domain",
+ "wingapi-app",
+ "wingapi-domain",
 ]
 
 [[package]]
-name = "wapi-desktop"
+name = "wingapi-desktop"
 version = "0.1.4"
 dependencies = [
  "bytes",
@@ -4209,13 +4209,13 @@ dependencies = [
  "tokio-rustls",
  "tokio-tungstenite",
  "url",
- "wapi-app",
- "wapi-domain",
- "wapi-git",
+ "wingapi-app",
+ "wingapi-domain",
+ "wingapi-git",
 ]
 
 [[package]]
-name = "wapi-domain"
+name = "wingapi-domain"
 version = "0.1.4"
 dependencies = [
  "serde",
@@ -4225,17 +4225,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "wapi-git"
+name = "wingapi-git"
 version = "0.1.4"
 dependencies = [
  "serde_json",
  "serde_yaml_ng",
- "wapi-domain",
- "wapi-workspace",
+ "wingapi-domain",
+ "wingapi-workspace",
 ]
 
 [[package]]
-name = "wapi-http"
+name = "wingapi-http"
 version = "0.1.4"
 dependencies = [
  "base64 0.22.1",
@@ -4254,12 +4254,12 @@ dependencies = [
  "tokio-tungstenite",
  "tower",
  "url",
- "wapi-domain",
+ "wingapi-domain",
  "zeroize",
 ]
 
 [[package]]
-name = "wapi-workspace"
+name = "wingapi-workspace"
 version = "0.1.4"
 dependencies = [
  "oneyaml",
@@ -4267,7 +4267,7 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml_ng",
- "wapi-domain",
+ "wingapi-domain",
 ]
 
 [[package]]

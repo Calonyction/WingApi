@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Wapi · API Capture",
+  "name": "WingApi · API Capture",
   "version": "1.0.0",
-  "description": "将当前开发者工具页面中指定 API 来源的请求发送到本机 Wapi。",
+  "description": "将当前开发者工具页面中指定 API 来源的请求发送到本机 WingApi。",
   "devtools_page": "devtools.html",
   "host_permissions": ["http://127.0.0.1/*"]
 }

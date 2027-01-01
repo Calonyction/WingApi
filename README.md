@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="crates/wapi-desktop/assets/Wapi.svg" alt="Wapi" width="96">
+  <img src="crates/wingapi-desktop/assets/WingApi.svg" alt="WingApi" width="96">
 </p>
 
-<h1 align="center">Wapi</h1>
+<h1 align="center">WingApi</h1>
 
 <p align="center">
   <strong>A lighter, faster API client.</strong><br>
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://github.com/Calonyction/Wapi/releases/latest">Download Wapi</a></strong> ·
+  <strong><a href="https://github.com/Calonyction/WingApi/releases/latest">Download WingApi</a></strong> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="docs/releases.md">Installation</a> ·
   <a href="#benchmarks">Benchmarks</a> ·
@@ -26,9 +26,9 @@
 
 ## Overview
 
-Wapi is an open-source API client built with **Rust** and **CPUI**. Debug requests on the desktop, run tests from the CLI and generate docs from the same local API definitions. No Wapi account required.
+WingApi is an open-source API client built with **Rust** and **CPUI**. Debug requests on the desktop, run tests from the CLI and generate docs from the same local API definitions. No WingApi account required.
 
-| Area | What Wapi offers |
+| Area | What WingApi offers |
 | :--- | :--- |
 | [High performance](#benchmarks) | The desktop app used [**27.5 MiB**](#desktop-performance) in our tests. The CLI ran 1,000 sequential local GETs in [**366 ms**](#cli-performance). |
 | [Git integration](#local-projects-and-git) | Review field-level changes, spot potential breaking changes and resolve three-way merge conflicts. |
@@ -38,7 +38,7 @@ Wapi is an open-source API client built with **Rust** and **CPUI**. Debug reques
 
 ## Quick start
 
-[Install Wapi](docs/releases.md) or [run it from source](#run-from-source). Clone this repository or extract the source ZIP to get the [Orbit Books](examples/orbit-books) example in `examples/orbit-books`.
+[Install WingApi](docs/releases.md) or [run it from source](#run-from-source). Clone this repository or extract the source ZIP to get the [Orbit Books](examples/orbit-books) example in `examples/orbit-books`.
 
 Use either the desktop app or the CLI to send `GET /v1/books` to a local mock server. No API key is needed.
 
@@ -50,18 +50,18 @@ Use either the desktop app or the CLI to send `GET /v1/books` to a local mock se
 
 ### Command line
 
-The desktop package includes the CLI. Run both commands from the repository root. If `wapi` isn’t on your `PATH`, substitute the [installed executable path](docs/releases.md) or the [local build path](#run-from-source).
+The desktop package includes the CLI. Run both commands from the repository root. If `wingapi` isn’t on your `PATH`, substitute the [installed executable path](docs/releases.md) or the [local build path](#run-from-source).
 
 **Terminal 1** — Start the local mock server.
 
 ```sh
-wapi --project examples/orbit-books mock start --port 8787
+wingapi --project examples/orbit-books mock start --port 8787
 ```
 
 **Terminal 2** — Run the linked test. It checks for HTTP `200` and a `$.data` field in the response.
 
 ```sh
-wapi --project examples/orbit-books send case_books --env Development
+wingapi --project examples/orbit-books send case_books --env Development
 ```
 
 If all assertions pass, the output includes `"failures":[]`. Press **Ctrl+C** in terminal 1 to stop the server.
@@ -70,32 +70,32 @@ If all assertions pass, the output includes `"failures":[]`. Press **Ctrl+C** in
 
 ## Benchmarks
 
-Both benchmarks ran on the same Apple silicon Mac using Wapi **0.1.4**.
+Both benchmarks ran on the same Apple silicon Mac using WingApi **0.1.4**.
 
 [![Minimized desktop memory and total CLI time for 1,000 sequential GET requests on localhost](docs/assets/benchmarks.svg)](docs/benchmark.md)
 
 ### Desktop performance
 
-Wapi uses Rust and CPUI for its native desktop app. Postman and Apifox use Electron.
+WingApi uses Rust and CPUI for its native desktop app. Postman and Apifox use Electron.
 
 | Desktop app | Median process tree footprint | Processes | Installed size |
 | --- | ---: | ---: | ---: |
-| **Wapi 0.1.4** | **27.5 MiB** | **1** | **37.2 MiB** |
+| **WingApi 0.1.4** | **27.5 MiB** | **1** | **37.2 MiB** |
 | Postman 12.42.3 | 617.8 MiB | 4 | 478.8 MiB |
 | Apifox 2.8.53 | 875.5 MiB | 11 | 734.6 MiB |
 
-With windows minimized, Wapi’s median memory footprint was **95.5% lower than Postman’s** and **96.9% lower than Apifox’s** across seven samples per app. Each app kept its existing workspace, so background activity may have varied.
+With windows minimized, WingApi’s median memory footprint was **95.5% lower than Postman’s** and **96.9% lower than Apifox’s** across seven samples per app. Each app kept its existing workspace, so background activity may have varied.
 
 ### CLI performance
 
-| CLI workload | Wapi 0.1.4 | Postman CLI 1.41.0 | Apifox CLI 2.2.4 |
+| CLI workload | WingApi 0.1.4 | Postman CLI 1.41.0 | Apifox CLI 2.2.4 |
 | --- | ---: | ---: | ---: |
 | One local GET | **13.50 ms** | 2,286.59 ms | 3,136.87 ms |
 | 20 GETs with 50 ms of server delay each | **1.087 s** | 3.468 s | 3.123 s |
 | 1,000 GETs to distinct paths | **0.366 s** | 11.420 s | 12.956 s |
 | Peak RSS during the 1,000-request run | **15.1 MiB** | 510.7 MiB | 570.0 MiB |
 
-For 1,000 sequential GET requests to distinct local paths, Wapi’s median runtime was **96.8% shorter than Postman CLI’s** and **97.2% shorter than Apifox CLI’s**.
+For 1,000 sequential GET requests to distinct local paths, WingApi’s median runtime was **96.8% shorter than Postman CLI’s** and **97.2% shorter than Apifox CLI’s**.
 
 All three clients used the same local HTTP server. Each result is the median of three runs after one warm-up, with the client order rotated each round. Timing covers startup through exit, including project loading and request execution. Authentication and reporting may affect results.
 
@@ -107,13 +107,13 @@ All three clients used the same local HTTP server. Each result is the median of 
 
 ✅ Supported · 🟡 Conditional (beta, limited scope or external tools) · ⚪ Not built in · — Unverified
 
-Wapi entries reflect the **0.1.4** source and tests. Postman and Apifox entries follow their official documentation. Availability varies by version and plan.
+WingApi entries reflect the **0.1.4** source and tests. Postman and Apifox entries follow their official documentation. Availability varies by version and plan.
 
 [Comparison sources and methodology](docs/comparison-sources.md) · Last reviewed January 1, 2027 (UTC)
 
 ### Local projects and Git
 
-| Feature | Wapi | Postman | Apifox |
+| Feature | WingApi | Postman | Apifox |
 | :--- | :---: | :---: | :---: |
 | Local HTTP requests | ✅ | ✅ | ✅ |
 | Version control for project files | ✅ | ✅ | 🟡 |
@@ -124,13 +124,13 @@ Wapi entries reflect the **0.1.4** source and tests. Postman and Apifox entries 
 | Field-level API diffs in Git | ✅ | — | — |
 | Flag removed fields and newly required parameters | ✅ | — | — |
 
-- **Wapi** uses system Git directly in the desktop app to track YAML requests, tests and Markdown docs.
+- **WingApi** uses system Git directly in the desktop app to track YAML requests, tests and Markdown docs.
 - **Postman** Native Git uses Collection v3 YAML. Commit and merge in a terminal or Git client.
 - **Apifox** supports external Git in Offline Space (beta). Cloud projects offer sprint branches and OpenAPI repository connections.
 
 ### AI and MCP integration
 
-| Feature | Wapi | Postman | Apifox |
+| Feature | WingApi | Postman | Apifox |
 | :--- | :---: | :---: | :---: |
 | Local MCP server | ✅ | ✅ | 🟡 |
 | Search API definitions over MCP | ✅ | ✅ | 🟡 |
@@ -141,7 +141,7 @@ Wapi entries reflect the **0.1.4** source and tests. Postman and Apifox entries 
 | Separate grants for edits and network requests | ✅ | — | — |
 | Limit requests by origin, count and expiry | ✅ | — | — |
 
-- **Wapi** starts with read-only MCP access. A desktop test grant allows one run of the selected request against the approved origin within five minutes.
+- **WingApi** starts with read-only MCP access. A desktop test grant allows one run of the selected request against the approved origin within five minutes.
 - **Postman** requires an API key for local MCP access and lets you select a toolset.
 - **Apifox** uses a personal access token for private projects. Its newer MCP server supports editing APIs and tests in beta.
 
@@ -149,7 +149,7 @@ Check your AI client’s data settings before connecting. It may send tool outpu
 
 ### Data control and request configuration
 
-| Feature | Wapi | Postman | Apifox |
+| Feature | WingApi | Postman | Apifox |
 | :--- | :---: | :---: | :---: |
 | HTTP / REST | ✅ | ✅ | ✅ |
 | Query, path and header parameters | ✅ | ✅ | ✅ |
@@ -162,7 +162,7 @@ Check your AI client’s data settings before connecting. It may send tool outpu
 | Custom CAs and client certificates | ✅ | ✅ | ✅ |
 | Custom proxy settings | ✅ | ✅ | ✅ |
 
-**Wapi** shows each variable’s source and overrides. It stores ordinary local values in plain text under `.wapi-local/` by default. Store secrets in the OS credential store and reference them with `{{vault:token}}`.
+**WingApi** shows each variable’s source and overrides. It stores ordinary local values in plain text under `.wingapi-local/` by default. Store secrets in the OS credential store and reference them with `{{vault:token}}`.
 
 The desktop app reuses same-origin cookies by default. Manage them per project and environment in **Settings → Cookies**. Only the setting persists across restarts.
 
@@ -170,7 +170,7 @@ The desktop app reuses same-origin cookies by default. Manage them per project a
 
 ### Protocol clients and traffic analysis
 
-| Feature | Wapi | Postman | Apifox |
+| Feature | WingApi | Postman | Apifox |
 | :--- | :---: | :---: | :---: |
 | Server-sent events (SSE) | ✅ | ✅ | ✅ |
 | GraphQL queries and variables | ✅ | ✅ | ✅ |
@@ -182,11 +182,11 @@ The desktop app reuses same-origin cookies by default. Manage them per project a
 | Capture requests with a browser extension | ✅ | ✅ | — |
 | Compare responses by JSON Pointer and ignore volatile fields | ✅ | — | — |
 
-**Wapi** supports GraphQL introspection and local schemas, plus all four gRPC call types. Turn requests captured by the [browser extension](extensions/browser) or proxy into tests or mocks.
+**WingApi** supports GraphQL introspection and local schemas, plus all four gRPC call types. Turn requests captured by the [browser extension](extensions/browser) or proxy into tests or mocks.
 
 ### API documentation
 
-| Feature | Wapi | Postman | Apifox |
+| Feature | WingApi | Postman | Apifox |
 | :--- | :---: | :---: | :---: |
 | Generate API reference pages | ✅ | ✅ | ✅ |
 | Markdown editing | ✅ | ✅ | ✅ |
@@ -202,15 +202,15 @@ The desktop app reuses same-origin cookies by default. Manage them per project a
 | Site access control | 🟡 | ✅ | ✅ |
 | Send requests from published pages | ⚪ | ✅ | ✅ |
 
-- **Wapi** [exports a standalone HTML file](#validate-the-project-and-export-offline-documentation) by default. Add `--format site` to build a static directory for your own hosting and access controls.
+- **WingApi** [exports a standalone HTML file](#validate-the-project-and-export-offline-documentation) by default. Add `--format site` to build a static directory for your own hosting and access controls.
 - **Postman** publishes interactive documentation through Fern.
 - **Apifox** supports multiple hosted sites and HTML export. Its documentation doesn’t specify whether offline exports are self-contained.
 
-Wapi’s documentation editor supports tabs and autosave. If another program changes a file, the editor preserves your draft and the external changes.
+WingApi’s documentation editor supports tabs and autosave. If another program changes a file, the editor preserves your draft and the external changes.
 
 ### Migration and automated testing
 
-| Feature | Wapi | Postman | Apifox |
+| Feature | WingApi | Postman | Apifox |
 | :--- | :---: | :---: | :---: |
 | cURL import | ✅ | ✅ | ✅ |
 | OpenAPI / Swagger import | ✅ | ✅ | ✅ |
@@ -225,13 +225,13 @@ Wapi’s documentation editor supports tabs and autosave. If another program cha
 | JSON and JUnit reports | ✅ | ✅ | ✅ |
 | Scheduled test runs | 🟡 | ✅ | ✅ |
 
-**Migration** — Wapi also imports Apifox projects and Postman v3 HTTP directories. Scripts support a subset of the `pm` API and versioned single-file CommonJS packages. [Preview an import](docs/cli.md#preview-an-import).
+**Migration** — WingApi also imports Apifox projects and Postman v3 HTTP directories. Scripts support a subset of the `pm` API and versioned single-file CommonJS packages. [Preview an import](docs/cli.md#preview-an-import).
 
-**Execution** — Run imported Postman collections against CSV or JSON data. Sequential requests can share variables. Wapi runs up to eight requests in parallel. Schedule runs through CI or a system scheduler.
+**Execution** — Run imported Postman collections against CSV or JSON data. Sequential requests can share variables. WingApi runs up to eight requests in parallel. Schedule runs through CI or a system scheduler.
 
 ### Mocking and load testing
 
-| Feature | Wapi | Postman | Apifox |
+| Feature | WingApi | Postman | Apifox |
 | :--- | :---: | :---: | :---: |
 | Local mock server | ✅ | ✅ | ✅ |
 | Mock from saved response examples | ✅ | ✅ | ✅ |
@@ -239,14 +239,14 @@ Wapi’s documentation editor supports tabs and autosave. If another program cha
 | Fixed request rate in RPS | ✅ | — | — |
 | Load test reports | ✅ | ✅ | ✅ |
 
-**Wapi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. Load tests support warm-up, timeouts and fixed concurrency. Reports include throughput, errors and P50, P90, P95 and P99 latency.
+**WingApi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. Load tests support warm-up, timeouts and fixed concurrency. Reports include throughput, errors and P50, P90, P95 and P99 latency.
 
 ## Project workflow
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dark.png">
-    <img src="docs/assets/light.png" width="100%" alt="Wapi desktop showing the API collection, request parameters and JSON response">
+    <img src="docs/assets/light.png" width="100%" alt="WingApi desktop showing the API collection, request parameters and JSON response">
   </picture>
 </p>
 
@@ -271,26 +271,26 @@ Install [rustup](https://rustup.rs/) and the [platform prerequisites](CONTRIBUTI
 **Launch the desktop app**
 
 ```sh
-cargo run --locked -p wapi-desktop
+cargo run --locked -p wingapi-desktop
 ```
 
 **Build the CLI**
 
 ```sh
-cargo build --locked -p wapi-cli
+cargo build --locked -p wingapi-cli
 ```
 
-In the [CLI quick start](#command-line), replace `wapi` with `./target/debug/wapi` or `.\target\debug\wapi.exe` in PowerShell.
+In the [CLI quick start](#command-line), replace `wingapi` with `./target/debug/wingapi` or `.\target\debug\wingapi.exe` in PowerShell.
 
 ### Validate the project and export offline documentation
 
 After building the CLI, check the example project, review translations and export the `catalog` site. These commands work without a running mock server.
 
 ```sh
-./target/debug/wapi --project examples/orbit-books check
-./target/debug/wapi --project examples/orbit-books docs translations --site catalog
-./target/debug/wapi --project examples/orbit-books docs validate --site catalog
-./target/debug/wapi --project examples/orbit-books docs build --site catalog --output orbit.html
+./target/debug/wingapi --project examples/orbit-books check
+./target/debug/wingapi --project examples/orbit-books docs translations --site catalog
+./target/debug/wingapi --project examples/orbit-books docs validate --site catalog
+./target/debug/wingapi --project examples/orbit-books docs build --site catalog --output orbit.html
 ```
 
 Open `orbit.html` in a browser. Choose a new file name for each export. [Export a static site](docs/cli.md#documentation) · [CLI and MCP guide](docs/cli.md)
@@ -299,4 +299,4 @@ Open `orbit.html` in a browser. Choose a new file name for each export. [Export 
 
 [Contributing](CONTRIBUTING.md) · [Code of conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md) · [Report a security concern](SECURITY.md#report-a-concern)
 
-Wapi is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). See [third-party notices](THIRD_PARTY_NOTICES.md).
+WingApi is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). See [third-party notices](THIRD_PARTY_NOTICES.md).
