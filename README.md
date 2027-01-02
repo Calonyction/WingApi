@@ -252,7 +252,7 @@ WingApi’s documentation editor supports tabs and autosave. If another program 
 | Fixed request rate in RPS | ✅ | — | — |
 | Load test reports | ✅ | ✅ | ✅ |
 
-**WingApi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. Load tests support warm-up, timeouts and fixed concurrency. Reports include throughput, errors and P50, P90, P95 and P99 latency.
+**WingApi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. The CLI and WingApi skill can [generate fictional responses and configure mocks in bulk](docs/cli.md#generate-and-batch-local-mocks). Load tests support warm-up, timeouts and fixed concurrency. Reports include throughput, errors and P50, P90, P95 and P99 latency.
 
 ## Project workflow
 
