@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.5
+
+### Testing and automation
+
+- Run functional and load tests from the workspace. Reuse ordered steps, data files and assertions across the desktop app and CLI.
+- Preview staged traffic, stream progress as NDJSON and enforce latency and error thresholds. MCP can run a single bounded load plan.
+- Install the WingApi Skill for Codex or Claude Code and follow the new bilingual guides for regression tests and performance reports.
+
+### Desktop and local development
+
+- Generate local mock responses and configure multiple routes in one CLI operation.
+- Check for desktop updates from the app. New installations default to the dark theme.
+
+[Full comparison](https://github.com/Calonyction/WingApi/compare/v0.1.4...v0.1.5)
+
 ## 0.1.4
 
 WingApi’s first public release brings the desktop app and CLI together around one local API project. Open a folder, send a request and review the changes in Git. No WingApi account is required.
