@@ -21,7 +21,7 @@
   <a href="#性能基准">性能基准</a> ·
   <a href="#功能对比">功能对比</a> ·
   <a href="#项目工作流">界面预览</a> ·
-  <a href="docs/cli.zh-CN.md">CLI 与 MCP</a> ·
+  <a href="docs/manual/zh/index.md">使用文档</a> ·
   <a href="SECURITY.md">安全与隐私</a>
 </p>
 
@@ -79,7 +79,7 @@ wingapi --project examples/orbit-books send case_books --env Development
 
 输出中的 `"failures":[]` 表示断言全部通过。回到终端 1，按 **Ctrl+C** 停止服务。
 
-[预览 Postman 导入结果](docs/cli.zh-CN.md#导入预览) · [连接 AI 客户端](docs/cli.zh-CN.md#mcp) · [生成离线文档](#校验项目并生成离线文档)
+[预览 Postman 导入结果](docs/manual/zh/import.md) · [连接 AI 客户端](docs/manual/zh/mcp.md) · [生成离线文档](#校验项目并生成离线文档)
 
 ## 性能基准
 
@@ -238,7 +238,7 @@ WingApi 文档编辑器支持多标签页和自动保存。若文件在外部发
 | JSON 与 JUnit 报告 | ✅ | ✅ | ✅ |
 | 定时执行 | 🟡 | ✅ | ✅ |
 
-**迁移**　WingApi 还支持导入 Apifox 项目和 Postman v3 HTTP 目录。脚本支持部分 `pm` API 和指定版本的单文件 CommonJS 包。[预览导入结果](docs/cli.zh-CN.md#导入预览)
+**迁移**　WingApi 还支持导入 Apifox 项目和 Postman v3 HTTP 目录。脚本支持部分 `pm` API 和指定版本的单文件 CommonJS 包。[预览导入结果](docs/manual/zh/import.md)
 
 **执行**　导入的 Postman 集合可用 CSV 或 JSON 数据逐行运行。串行请求可共享变量，并行时最多同时执行 8 个请求。定时任务由 CI 或系统调度器触发。
 
@@ -252,7 +252,7 @@ WingApi 文档编辑器支持多标签页和自动保存。若文件在外部发
 | 按固定 RPS 发起请求 | ✅ | — | — |
 | 性能测试报告 | ✅ | ✅ | ✅ |
 
-**WingApi** 可从桌面端、CLI 或 MCP 启动本地 Mock，支持自定义路径参数、状态码和延迟。通过 CLI 和 WingApi Skill 可以[自动生成虚构响应并批量配置 Mock](docs/cli.zh-CN.md#生成与批量配置本地-mock)。压测支持预热、超时和固定并发数，报告包含吞吐量、错误统计和 P50、P90、P95、P99 延迟。
+**WingApi** 可从桌面端、CLI 或 MCP 启动本地 Mock，支持自定义路径参数、状态码和延迟。通过 CLI 和 WingApi Skill 可以[自动生成虚构响应并批量配置 Mock](docs/manual/zh/mock.md)。压测支持预热、超时和固定并发数，报告包含吞吐量、错误统计和 P50、P90、P95、P99 延迟。
 
 ## 项目工作流
 
@@ -269,10 +269,10 @@ WingApi 文档编辑器支持多标签页和自动保存。若文件在外部发
 2. **运行测试**　[关联用例](examples/orbit-books/cases/books.yaml)已经传入 `limit=3`。按[命令行示例](#命令行)运行 `case_books`，断言应全部通过。
 3. **更新文档**　[接口文档](examples/orbit-books/docs/api/list_books.md)通过 `<Params />` 引用参数定义。[重新生成文档](#校验项目并生成离线文档)后，`limit` 会显示为必填。
 
-| [Git 字段评审](docs/git.md) | [AI 授权配置](docs/cli.zh-CN.md#mcp) |
+| [Git 字段评审](docs/git.md) | [AI 授权配置](docs/manual/zh/mcp.md) |
 | --- | --- |
 | [![Git 差异](docs/assets/git.png)](docs/assets/git.png) | [![AI 授权](docs/assets/ai.png)](docs/assets/ai.png) |
-| [文档编辑与预览](docs/cli.zh-CN.md#文档导出) | [API 参考站点](docs/assets/reference.png) |
+| [文档编辑与预览](docs/manual/zh/publish.md) | [API 参考站点](docs/assets/reference.png) |
 | [![文档编辑器](docs/assets/docs.png)](docs/assets/docs.png) | [![API 参考页](docs/assets/reference.png)](docs/assets/reference.png) |
 
 [环境变量](docs/assets/environments.png) · [响应断言](docs/assets/checks.png) · [本地 Mock](docs/assets/mock.png) · [合并冲突](docs/assets/conflict.png) · [浏览器扩展](extensions/browser)
@@ -306,7 +306,7 @@ cargo build --locked -p wingapi-cli
 ./target/debug/wingapi --project examples/orbit-books docs build --site catalog --output orbit.html
 ```
 
-用浏览器打开 `orbit.html`。再次导出时请指定新文件名。[导出静态站点](docs/cli.zh-CN.md#文档导出) · [CLI 与 MCP 指南](docs/cli.zh-CN.md)
+用浏览器打开 `orbit.html`。再次导出时请指定新文件名。[导出静态站点](docs/manual/zh/publish.md) · [CLI 命令参考](docs/cli.zh-CN.md)
 
 ## 贡献与许可
 

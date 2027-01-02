@@ -21,7 +21,7 @@
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="#feature-comparison">Feature comparison</a> ·
   <a href="#project-workflow">Screenshots</a> ·
-  <a href="docs/cli.md">CLI &amp; MCP</a> ·
+  <a href="docs/manual/en/index.md">Documentation</a> ·
   <a href="SECURITY.md">Security</a>
 </p>
 
@@ -79,7 +79,7 @@ wingapi --project examples/orbit-books send case_books --env Development
 
 If all assertions pass, the output includes `"failures":[]`. Press **Ctrl+C** in terminal 1 to stop the server.
 
-[Preview a Postman import](docs/cli.md#preview-an-import) · [Connect an AI client](docs/cli.md#mcp) · [Export offline docs](#validate-the-project-and-export-offline-documentation)
+[Preview a Postman import](docs/manual/en/import.md) · [Connect an AI client](docs/manual/en/mcp.md) · [Export offline docs](#validate-the-project-and-export-offline-documentation)
 
 ## Benchmarks
 
@@ -238,7 +238,7 @@ WingApi’s documentation editor supports tabs and autosave. If another program 
 | JSON and JUnit reports | ✅ | ✅ | ✅ |
 | Scheduled test runs | 🟡 | ✅ | ✅ |
 
-**Migration** — WingApi also imports Apifox projects and Postman v3 HTTP directories. Scripts support a subset of the `pm` API and versioned single-file CommonJS packages. [Preview an import](docs/cli.md#preview-an-import).
+**Migration** — WingApi also imports Apifox projects and Postman v3 HTTP directories. Scripts support a subset of the `pm` API and versioned single-file CommonJS packages. [Preview an import](docs/manual/en/import.md).
 
 **Execution** — Run imported Postman collections against CSV or JSON data. Sequential requests can share variables. WingApi runs up to eight requests in parallel. Schedule runs through CI or a system scheduler.
 
@@ -252,7 +252,7 @@ WingApi’s documentation editor supports tabs and autosave. If another program 
 | Fixed request rate in RPS | ✅ | — | — |
 | Load test reports | ✅ | ✅ | ✅ |
 
-**WingApi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. The CLI and WingApi skill can [generate fictional responses and configure mocks in bulk](docs/cli.md#generate-and-batch-local-mocks). Load tests support warm-up, timeouts and fixed concurrency. Reports include throughput, errors and P50, P90, P95 and P99 latency.
+**WingApi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. The CLI and WingApi skill can [generate fictional responses and configure mocks in bulk](docs/manual/en/mock.md). Load tests support warm-up, timeouts and fixed concurrency. Reports include throughput, errors and P50, P90, P95 and P99 latency.
 
 ## Project workflow
 
@@ -269,10 +269,10 @@ WingApi’s documentation editor supports tabs and autosave. If another program 
 2. **Run the test.** The [linked test](examples/orbit-books/cases/books.yaml) already sends `limit=3`. Run `case_books` using the [CLI quick start](#command-line). Both assertions should pass.
 3. **Update the docs.** The [reference page](examples/orbit-books/docs/api/list_books.md) uses `<Params />` to read the parameter definitions. [Rebuild the docs](#validate-the-project-and-export-offline-documentation) to see `limit` marked as required.
 
-| [Git review](docs/git.md) | [AI permissions](docs/cli.md#mcp) |
+| [Git review](docs/git.md) | [AI permissions](docs/manual/en/mcp.md) |
 | --- | --- |
 | [![Git diff](docs/assets/git.png)](docs/assets/git.png) | [![AI permissions](docs/assets/ai.png)](docs/assets/ai.png) |
-| [Documentation editor](docs/cli.md#documentation) | [Generated API reference](docs/assets/reference.png) |
+| [Documentation editor](docs/manual/en/publish.md) | [Generated API reference](docs/assets/reference.png) |
 | [![Documentation editor](docs/assets/docs.png)](docs/assets/docs.png) | [![API reference](docs/assets/reference.png)](docs/assets/reference.png) |
 
 [Environments](docs/assets/environments.png) · [Assertions](docs/assets/checks.png) · [Local mock](docs/assets/mock.png) · [Merge conflicts](docs/assets/conflict.png) · [Browser extension](extensions/browser)
@@ -306,7 +306,7 @@ After building the CLI, check the example project, review translations and expor
 ./target/debug/wingapi --project examples/orbit-books docs build --site catalog --output orbit.html
 ```
 
-Open `orbit.html` in a browser. Choose a new file name for each export. [Export a static site](docs/cli.md#documentation) · [CLI and MCP guide](docs/cli.md)
+Open `orbit.html` in a browser. Choose a new file name for each export. [Export a static site](docs/manual/en/publish.md) · [CLI command reference](docs/cli.md)
 
 ## Contributing and license
 

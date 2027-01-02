@@ -1,246 +1,519 @@
-# CLI 与 MCP 使用指南
+# CLI 命令参考
 
-[English](cli.md)
+[English](cli.md) · [安装 CLI](manual/zh/cli.md) · [退出码](manual/zh/output.md)
 
-用本地 Mock 跑通第一个接口，再用同一份 WingApi 项目做自动化回归，或通过 MCP 接入 AI 客户端。
+基本用法为 `wingapi [--project DIR] 命令`。在包含 `wingapi.yaml` 的目录内可省略 `--project`。大写参数需替换成实际值。支持 `-` 的命令可从标准输入读取数据。
 
-## 快速开始
+展开命令查看用法。示例在项目目录执行，请替换文件名和 ID。
 
-[安装 WingApi](releases.md)，在 **设置 → AI 接入** 中点击 **安装 CLI**，新开终端运行 `wingapi help`。下载或克隆 [WingApi 源码](https://github.com/Calonyction/WingApi)，其中包含 [Orbit Books 示例](../examples/orbit-books/README.md)。下文命令均在 **源码根目录** 执行，假定 `wingapi` 已加入 PATH。
+## 帮助
 
-**终端 1**　启动本地 Mock，保持这个终端运行。示例项目中只有 Development 环境指向这个本地服务。
+<details>
+<summary><code>help</code> · <code>-h</code> · <code>--help</code> <span>命令帮助</span></summary>
 
-```sh
-wingapi --project examples/orbit-books mock start --port 8787
-```
+查看顶层命令。
 
-**终端 2**　运行 `GET /v1/books` 的关联用例。
-
-```sh
-wingapi --project examples/orbit-books send case_books --env Development
-```
-
-输出中应有 `"status":200` 和 `"failures":[]`。该用例检查状态码和 `$.data` 是否存在。后续 AI 示例也会用到这个 Mock。全部完成后，在终端 1 按 **Ctrl+C**，或执行 `wingapi --project examples/orbit-books mock stop`。
-
-也可以在 CLI 的 Mock 运行时，用桌面端打开 `examples/orbit-books`，选择 **Books → List books** 和 **Development** 环境，点击 **发送**。第一本书应为 *The Quiet Orbit*。
-
-## CLI 命令速查
-
-基本用法为 `wingapi [--project DIR] 命令`。`DIR` 指向包含 `wingapi.yaml` 的目录，在该目录内可省略 `--project`。大写参数要替换成实际值。支持 `-` 的命令可从标准输入读取数据。多行示例使用 POSIX Shell 语法。
-
-如果找不到命令，可用安装包中的程序替代 `wingapi`，也可执行 `cargo build --locked -p wingapi-cli` 从源码构建。
-
-| 平台 | 可执行文件 |
-| --- | --- |
-| macOS | `/Applications/WingApi.app/Contents/MacOS/wingapi-cli` |
-| Windows | 安装目录下的 `.\wingapi.exe` |
-| Linux | Debian 安装后用 `wingapi`，解压版在解压目录用 `./wingapi` |
-| 源码构建 | `./target/debug/wingapi` 或 `.\target\debug\wingapi.exe` |
-
-### 帮助
-
-| `wingapi` 后的命令 | 用途 |
-| --- | --- |
-| `help` · `-h` · `--help` | 查看顶层命令。 |
-| `ai help` · `mcp help` · `protocol help` · `mock help` · `capture help` · `load help` · `docs help` | 查看各组参数和示例。不同版本支持的选项以本机帮助为准。 |
-
-### 项目与请求
-
-| `wingapi` 后的命令 | 用途 |
-| --- | --- |
-| `init [DIR]` | 创建本地项目。 |
-| `collections` · `new NAME` | 列出集合或创建新集合。 |
-| `list [TEXT]` · `search [TEXT]` | 搜索接口或用例，查看 ID、方法和路径。 |
-| `check` · `lint` | 离线检查项目定义和引用。 |
-| `git` | 查看本地项目变更。 |
-| `preview ID` · `curl ID` | 预览请求或生成 cURL，分享前检查敏感值。 |
-| `send ID` | 发送接口或用例。`--events` 输出 SSE 事件，`--output FILE` 下载到新文件。 |
-| `case ID NAME [--bind] [--status 200]` | 保存关联用例，省略 `--bind` 则保存快照。 |
-| `diff BEFORE AFTER` | 对比两份响应文件，可加 `--ignore-volatile` 忽略易变字段。 |
-| `protocol FILE` | 执行协议配置。`protocol help` 提供 WebSocket 和 gRPC 示例。 |
-| `verify` · `probe /lab/echo` | 运行内置导入校验或本机网络探测。这两条命令直接执行，不加 `--project`。 |
-
-### AI 自动化与 MCP
-
-| `wingapi` 后的命令 | 用途 |
-| --- | --- |
-| `ai tools` · `ai TOOL [JSON]` | 列出只读工具和输入格式，或按名称调用工具。JSON 可用 - 从标准输入读取。 |
-| `ai search [TEXT]` · `ai get ID` · `ai preview ID` | 搜索、查看定义、预览请求。 |
-| `ai run ID [JSON] --allow-origin ORIGIN` | 运行一个接口或用例。用 --allow-input 允许临时输入。 |
-| `ai batch - --allow-origin ORIGIN --max-runs N` | 从标准输入读取批次。按集合执行需加 --allow-collection ID。 |
-| `ai plan -` · `ai apply PLAN_ID - --allow-write` · `ai undo UNDO_ID --allow-write` | 预览、保存或撤销项目变更。 |
-| `ai import_plan -` · `ai import_apply - --allow-write` | 预览或应用导入。 |
-| `ai capture_list` · `ai capture_plan -` · `ai capture_apply PLAN_ID -` | 加 --allow-capture --capture-file HAR 读取摘要，转换需 --allow-values，保存另需 --allow-write。 |
-| `mcp config [--allow-mock]` · `mcp [--stdio]` | 生成客户端配置或启动 MCP 服务。默认只读。 |
-
-查看 [AI 工具速查](#ai-工具速查) 了解可用的 TOOL 名称。
-
-### 导入与脚本依赖
-
-| `wingapi` 后的命令 | 用途 |
-| --- | --- |
-| `import FILE [--dry-run]` | 支持文件、Postman 目录或标准输入。先用 --dry-run 检查兼容性。 |
-| `postman-run COLLECTION --allow-origin ORIGIN [--data FILE]` | 运行 Postman 集合，可用 CSV 或 JSON 驱动。 |
-| `packages list` · `packages install NAME@VERSION [--file PATH]` · `packages remove NAME@VERSION` | 列出、安装或移除指定版本的脚本包。 |
-
-### Mock、抓包与压测命令
-
-| `wingapi` 后的命令 | 用途 |
-| --- | --- |
-| `mock list` · `mock save ID` · `mock remove ID` | 查看、保存或删除 Mock。 |
-| `mock start [--port PORT]` · `mock status` · `mock reload` · `mock stop` | 启动、查看、重载或停止本机服务。 |
-| `mock describe ID` · `mock generate ID --model NAME` · `mock batch FILE [--dry-run]` | 读取结构、生成预览、批量配置。前两项也可用 --collection ID 或 --all 选择范围。 |
-| `capture start ORIGIN` · `capture browser-files DIR` | 启动抓包或导出浏览器扩展。 |
-| `capture list HAR` · `capture get HAR ID` · `capture diff HAR BEFORE AFTER` | 列出、查看或对比 HAR 记录。 |
-| `capture import HAR [--as TYPE] [--apply]` | 将记录转为 api、case 或 mock，默认仅预览。 |
-| `load ID --allow-origin ORIGIN [--confirm-test]` | 预览压测计划。仅在授权的非生产环境加 --confirm-test 执行。 |
-
-### 文档与站点
-
-| `wingapi` 后的命令 | 用途 |
-| --- | --- |
-| `docs sites` · `docs list` · `docs translations` | 查看站点、页面和翻译进度。 |
-| `docs tree` · `docs set-tree FILE --if-match VERSION` | 查看或更新大纲。 |
-| `docs get ID` · `docs generate ID` | 读取或生成页面。 |
-| `docs check ID [FILE]` · `docs preview ID [FILE]` | 检查或预览草稿。 |
-| `docs set ID FILE --if-match VERSION` | 按版本保存。set 和 set-tree 均支持 --dry-run。 |
-| `docs validate` · `docs build --output FILE` · `docs build --format site --output DIR` | 校验文档、导出单页 HTML 或静态站点。 |
-
-### 读取项目
+`help` · `-h` · `--help`
 
 ```sh
-wingapi --project examples/orbit-books check
-wingapi --project examples/orbit-books list books
-wingapi --project examples/orbit-books preview case_books --env Development
+wingapi help
 ```
 
-`--env NAME` 选择环境。`preview`、`curl` 和 `send` 可重复传入 `--var KEY=VALUE` 覆盖变量。先检查脚本和目标地址，再按需启用 `--allow-scripts`。文件上传需要 `--allow-upload`。客户端证书使用 `--client-cert FILE` 和 `--client-key FILE`。
+</details>
 
-## AI 自动化测试
+<details>
+<summary><code>ai help</code> · <code>mock help</code> · … <span>分组帮助</span></summary>
 
-`ai` 命令向 AI 助手和 CI 返回结构化数据。关闭桌面端也能使用，无需配置模型或 MCP 服务。先搜索用例，预览请求。
+查看各组参数和示例。不同版本支持的选项以本机帮助为准。
+
+`ai help` · `mcp help` · `protocol help` · `mock help` · `capture help` · `load help` · `docs help`
 
 ```sh
-wingapi --project examples/orbit-books ai search books
-wingapi --project examples/orbit-books ai get case_books
-wingapi --project examples/orbit-books ai preview case_books --env Development
+wingapi mock help
 ```
 
-`ready:true` 表示预览准备就绪。只读模式下出现 `canSend:false` 是正常的。发送前检查方法、路径、目标环境和断言数量。
+</details>
 
-### 运行单个用例
+## 项目与请求
+
+<details>
+<summary><code>init</code> <span>创建项目</span></summary>
+
+创建本地项目。
+
+`init [DIR]`
 
 ```sh
-wingapi --project examples/orbit-books ai run case_books \
-  --env Development --allow-origin http://127.0.0.1:8787 \
-  --allow-result '$.data' --allow-result '$.data[*].id'
+wingapi init demo
 ```
 
-支持列表提取的版本会在 `resultInfo["$.data"].length` 返回数量 3，在 `result["$.data[*].id"]` 返回三本书的 ID。运行 `wingapi ai help` 核对本机支持情况。旧版可用 `$.data[0].id` 逐项读取。
+</details>
 
-可重复使用 `--allow-result` 选择非敏感标量、`header.X-Trace-Id` 等响应头，或用一个 `[*]` 提取列表字段。每份响应最多选择 32 项，返回值共用 4096 字节额度。未返回的字段可能受路径、正文完整性或大小限制，先查看 `resultInfo` 再判断。
+<details>
+<summary><code>collections</code> · <code>new</code> <span>管理集合</span></summary>
 
-### 临时覆盖参数
+列出集合或创建新集合。
+
+`collections` · `new NAME`
 
 ```sh
-printf '%s\n' '{"query":{"limit":"1"}}' |
-  wingapi --project examples/orbit-books ai run case_books - \
-    --env Development --allow-origin http://127.0.0.1:8787 \
-    --allow-input --allow-result '$.data'
+wingapi collections
 ```
 
-`vars`、`params`、`headers`、`query`、`cookies` 的值都用字符串键值对，JSON 请求体需先序列化成 `body` 字符串。这个 Mock 使用静态响应，即使设置 `limit=1`，仍会返回三本书。已有断言检查状态码和字段存在性，无法验证真实分页逻辑。
+</details>
 
-### 批量回归
+<details>
+<summary><code>list</code> · <code>search</code> <span>搜索接口与用例</span></summary>
+
+搜索接口或用例，查看 ID、方法和路径。
+
+`list [TEXT]` · `search [TEXT]`
 
 ```sh
-printf '%s\n' '{"requests":[{"id":"case_books"},{"id":"case_authors"}],"stopOnFailure":false}' |
-  wingapi --project examples/orbit-books ai batch - \
-    --env Development --allow-origin http://127.0.0.1:8787 \
-    --allow-run case_books --allow-run case_authors --max-runs 2
+wingapi list books
 ```
 
-正常结果为 `finished=2`、`failed=0`、`skipped=0`，共四条断言通过。将 `ai batch` 替换为 `ai run_batch_plan` 可预览列表。部分目标地址和运行时检查会推迟到执行时。
+</details>
 
-> 回归测试建议明确指定用例 ID。按 `collectionId` 执行会选择集合内的原始接口，可能包含新增和删除操作，且不包含关联用例。
+<details>
+<summary><code>check</code> · <code>lint</code> <span>校验项目</span></summary>
 
-- 每项包含 `id`，使用 `--allow-input` 后可附加 `input`。同一 ID 搭配多组输入即可覆盖边界值。
-- 默认允许发送一次。`--max-runs` 设置请求额度（1–2000 次），`--ttl` 设置授权时长（1–3600 秒）。
-- 串行批次共享局部变量，加 `--cookies` 可复用同源 Cookie。独立用例可设置 `parallel`（1–8），并行时变量隔离。默认 `stopOnFailure:true`，失败后停止派发新请求。
-- `ai run` 和 `ai batch` 支持 `--format json`、`--format ndjson`、`--format junit`。要保存 CI 报告，在执行命令末尾加 `--format junit > wingapi.xml`。避免为切换报告格式重复执行写请求。
+离线检查项目定义和引用。
 
-## WingApi Skill
-
-官方 Skill 教 AI 助手直接使用 CLI。在 **设置 → AI 接入 → 官方 Skill** 中选择 **安装到 Codex** 或 **安装到 Claude Code**。点击 **复制示例**，粘贴到新对话。示例包含本机 CLI 和项目路径。安装时会保留已有同名目录。
-
-若当前版本没有安装按钮，可手动复制完整的 [Skill 目录](../skills/wingapi)，包括 `references/`。在 [Codex](https://developers.openai.com/codex/skills/) 中放到 `$HOME/.agents/skills/wingapi/`，在 [Claude Code](https://code.claude.com/docs/en/skills) 中放到 `$HOME/.claude/skills/wingapi/`。在源码仓库中可以这样提问。
-
-```text
-使用 WingApi Skill 检查 examples/orbit-books。列出 Books 的用例和预期结果，在 Development 环境预览 case_books。不要发送请求或修改文件。
-```
-
-Skill 调用的 CLI 使用本机账户权限。桌面端的 MCP 授权仅对相应的 MCP 连接生效。
-
-## MCP
-
-MCP 让 AI 客户端在指定的 WingApi 项目里搜索接口、预览请求和调用工具。以下接入方式任选一种，建议从只读模式开始。
-
-### 桌面端接入
-
-1. 打开目标项目，进入 **设置 → AI 接入 → MCP · 当前项目**，保留 **只读**。
-2. 已安装 Codex CLI 时，点击 **安装 MCP 到 Codex**，再点击 **检测连接**。其他客户端可打开 **手动配置**，复制 MCP 配置。
-3. 重新连接客户端，让 AI 调用 `capabilities_get` 核对 `projectId`，然后用 `api_search` 搜索、`run_plan` 预览用例。默认只读连接应显示 `write:false` 和 `execution:null`。
-
-### 命令行生成配置
+`check` · `lint`
 
 ```sh
-wingapi --project examples/orbit-books mcp config
+wingapi check
 ```
 
-该命令会输出使用绝对路径的配置。支持 `mcpServers` JSON 的客户端可将生成的 `wingapi` 条目合并到已有配置中，保留其他服务。若客户端分别填写命令和参数，请对应复制。以下为 macOS 配置示例。
+</details>
+
+<details>
+<summary><code>git</code> <span>查看变更</span></summary>
+
+查看本地项目变更。
+
+`git`
+
+```sh
+wingapi git
+```
+
+</details>
+
+<details>
+<summary><code>preview</code> · <code>curl</code> <span>预览请求</span></summary>
+
+预览请求或生成 cURL，分享前检查敏感值。
+
+`preview ID` · `curl ID`
+
+```sh
+wingapi preview case_books --env Development
+```
+
+</details>
+
+<details>
+<summary><code>send</code> <span>发送请求</span></summary>
+
+发送接口或用例。`--events` 输出 SSE 事件，`--output FILE` 下载到新文件。
+
+`send ID [--env NAME] [--var KEY=VALUE] [--allow-scripts] [--allow-upload] [--capture]`
+
+```sh
+wingapi send case_books --env Development
+```
+
+</details>
+
+<details>
+<summary><code>case</code> <span>保存用例</span></summary>
+
+保存关联用例，省略 `--bind` 则保存快照。
+
+`case ID NAME [--bind] [--status 200]`
+
+```sh
+wingapi case list_books "Check status" --bind --status 200
+```
+
+</details>
+
+<details>
+<summary><code>diff</code> <span>对比响应</span></summary>
+
+对比两份响应文件，可加 `--ignore-volatile` 忽略易变字段。
+
+`diff BEFORE AFTER`
+
+```sh
+wingapi diff before.json after.json --ignore-volatile
+```
+
+</details>
+
+<details>
+<summary><code>protocol</code> <span>协议调试</span></summary>
+
+执行协议配置。`protocol help` 提供 WebSocket 和 gRPC 示例。
+
+`protocol FILE`
+
+```sh
+wingapi protocol request.json
+```
+
+</details>
+
+<details>
+<summary><code>verify</code> · <code>probe /lab/echo</code> <span>本机检查</span></summary>
+
+运行内置导入校验或本机网络探测。这两条命令直接执行，不加 `--project`。
+
+`verify` · `probe /lab/echo`
+
+```sh
+wingapi verify
+```
+
+</details>
+
+## AI 自动化与 MCP
+
+<details>
+<summary><code>ai tools</code> · <code>ai TOOL</code> <span>工具列表与调用</span></summary>
+
+列出只读工具和输入格式，或按名称调用工具。JSON 可用 - 从标准输入读取。
+
+`ai tools` · `ai TOOL [JSON]`
+
+```sh
+wingapi ai tools
+```
+
+</details>
+
+<details>
+<summary><code>ai search</code> · <code>ai get</code> · <code>ai preview</code> <span>查找与预览</span></summary>
+
+搜索、查看定义、预览请求。
+
+`ai search [TEXT]` · `ai get ID` · `ai preview ID`
+
+```sh
+wingapi ai preview case_books --env Development
+```
+
+</details>
+
+<details>
+<summary><code>ai run</code> <span>单次执行</span></summary>
+
+运行一个接口或用例。用 --allow-input 允许临时输入。参见[参数覆盖](manual/zh/regression.md)。
+
+`ai run ID [JSON] --allow-origin ORIGIN`
+
+```sh
+wingapi ai run case_books --env Development --allow-origin http://127.0.0.1:8787
+```
+
+</details>
+
+<details>
+<summary><code>ai batch</code> <span>批量回归</span></summary>
+
+保存以下内容为 `flow.json`。两种测试共用这份有序步骤。
 
 ```json
-{
-  "mcpServers": {
-    "wingapi": {
-      "command": "/Applications/WingApi.app/Contents/MacOS/wingapi-cli",
-      "args": ["--project", "/Users/demo/WingApi/examples/orbit-books", "mcp"]
-    }
-  }
-}
+{"requests":[{"id":"case_books"},{"id":"case_authors"}]}
 ```
 
-请以本机生成的路径为准。客户端会启动 `wingapi --project DIR mcp`，通过标准输入输出交换消息，无需填写 HTTP 端口。手动运行 `mcp` 后等待协议消息是正常现象。桌面端可以关闭。
-
-### 授权一次测试请求
-
-在桌面端选中已保存的请求和测试环境，核对目标地址，点击 **应用授权**，再更新客户端配置。桌面测试授权在五分钟内允许发送一次，使用后可撤销或恢复只读。
-
-手动管理 MCP 时，先启动本地 Mock。将生成配置中的 `args` 替换为以下数组，并换成本机示例项目的绝对路径。
-
-```json
-[
-  "--project", "/Users/demo/WingApi/examples/orbit-books", "mcp",
-  "--env", "Development",
-  "--allow-run", "case_books",
-  "--allow-origin", "http://127.0.0.1:8787",
-  "--max-runs", "1", "--ttl", "300"
-]
+```sh
+wingapi ai run_batch_plan --plan flow.json --env Development \
+  --allow-run case_books --allow-run case_authors --allow-origin http://127.0.0.1:8787 --max-runs 2
+wingapi ai batch --plan flow.json --env Development \
+  --allow-run case_books --allow-run case_authors --allow-origin http://127.0.0.1:8787 --max-runs 2
 ```
 
-重新连接后，让 AI 在同一会话用 `{"id":"case_books"}` 调用 `run_plan`，把返回的 `planId` 交给 `run_start`，再用 `runId` 调用 `run_get`。预期 HTTP 200，两条断言通过。手动启动的授权额度按服务进程计算。完成后恢复只读参数并重新连接。
+第一条命令只预览，第二条会发送请求。执行前查看 `steps`、`count` 和 `truncated`。预览最多列出前 100 步，发送前逐步复核来源。可用 `--plan -` 读取标准输入。
 
-### 权限与数据
+- 按集合只执行用例时使用 `{"collectionId":"books","kind":"Case"}` 和 `--allow-collection books`。省略 `kind` 默认选原接口，可能包含写入。
+- 功能测试可加 `"iterations":3` 或传入 `--data rows.csv --allow-input`（也支持 JSON 对象数组），二者互斥。每轮独立，串行步骤可传变量和可选的 `--cookies`。并行度 1–8，并行步骤互相隔离。
+- `--max-runs` 按步骤数乘轮数授权，最多 2000 次。执行可选 `--format json|ndjson|junit`。参见[批量回归与 CI](manual/zh/ci.md)。
 
-| 参数 | 授权范围 |
-| --- | --- |
-| `--allow-run ID` · `--allow-origin ORIGIN` | 仅允许指定 ID 和来源。来源只写协议、主机和可选端口，不带路径。 |
-| `--allow-input` · `--allow-result PATH` | 允许覆盖请求参数或读取指定响应字段。 |
-| `--allow-values` · `--allow-scripts` | 分别允许读取脱敏定义及脚本源码、执行脚本。先检查继承的脚本。 |
-| `--allow-write` · `--allow-delete` | 应用预览过的修改。删除需要两项权限。发送请求需单独授权。 |
-| `--allow-mock` · `--allow-capture` | 按需开放本地 Mock 控制或抓包工具。 |
+</details>
 
-不要把令牌和授权密钥放入共享配置或命令历史。AI 本地运行时，`--env-file FILE` 可读取值为字符串的 JSON 对象。连接前检查 AI 客户端会向模型服务商发送哪些数据。参见[安全与隐私](../SECURITY.md)。
+<details>
+<summary><code>ai plan</code> · <code>ai apply</code> · <code>ai undo</code> <span>项目变更</span></summary>
+
+预览、保存或撤销项目变更。
+
+`ai plan -` · `ai apply PLAN_ID - --allow-write` · `ai undo UNDO_ID --allow-write`
+
+```sh
+wingapi ai plan - < changes.json
+```
+
+</details>
+
+<details>
+<summary><code>ai import_plan</code> · <code>ai import_apply</code> <span>导入</span></summary>
+
+预览或应用导入。
+
+`ai import_plan -` · `ai import_apply - --allow-write`
+
+```sh
+wingapi ai import_plan - < import.json
+```
+
+</details>
+
+<details>
+<summary><code>ai capture_list</code> · <code>ai capture_plan</code> · <code>ai capture_apply</code> <span>抓包转换</span></summary>
+
+加 --allow-capture --capture-file HAR 读取摘要，转换需 --allow-values，保存另需 --allow-write。
+
+`ai capture_list` · `ai capture_plan -` · `ai capture_apply PLAN_ID -`
+
+```sh
+wingapi ai capture_list --allow-capture --capture-file sample.har
+```
+
+</details>
+
+<details>
+<summary><code>mcp config</code> · <code>mcp</code> <span>连接 AI 客户端</span></summary>
+
+生成客户端配置或启动 MCP 服务。默认只读。
+
+`mcp config [--allow-mock]` · `mcp [--stdio]`
+
+```sh
+wingapi mcp config
+```
+
+</details>
+
+## 导入与脚本依赖
+
+<details>
+<summary><code>import</code> <span>导入项目</span></summary>
+
+支持文件、Postman 目录或标准输入。先用 --dry-run 检查兼容性。
+
+`import FILE [--dry-run]`
+
+```sh
+wingapi import sample.json --dry-run
+```
+
+</details>
+
+<details>
+<summary><code>postman-run</code> <span>执行集合</span></summary>
+
+运行 Postman 集合，可用 CSV 或 JSON 驱动。
+
+`postman-run COLLECTION --allow-origin ORIGIN [--data FILE]`
+
+```sh
+wingapi postman-run collection.json --allow-origin http://127.0.0.1:8787 --data tests.csv
+```
+
+</details>
+
+<details>
+<summary><code>packages list</code> · <code>packages install</code> · <code>packages remove</code> <span>脚本依赖</span></summary>
+
+列出、安装或移除指定版本的脚本包。
+
+`packages list` · `packages install NAME@VERSION [--file PATH]` · `packages remove NAME@VERSION`
+
+```sh
+wingapi packages list
+```
+
+</details>
+
+## Mock、抓包与压测命令
+
+<details>
+<summary><code>mock list</code> · <code>mock save</code> · <code>mock remove</code> <span>配置响应</span></summary>
+
+查看、保存或删除 Mock。
+
+`mock list` · `mock save ID [--status CODE] [--body FILE] [--delay-ms N]` · `mock remove ID`
+
+```sh
+wingapi mock list
+```
+
+</details>
+
+<details>
+<summary><code>mock start</code> · <code>mock status</code> · <code>mock stop</code> <span>控制服务</span></summary>
+
+启动、查看或停止本地服务。
+
+`mock start [--port PORT]` · `mock status` · `mock stop`
+
+```sh
+wingapi mock start --port 8787
+```
+
+</details>
+
+<details>
+<summary><code>mock describe</code> · <code>mock generate</code> · <code>mock batch</code> · <code>mock reload</code> <span>批量生成 · 开发版</span></summary>
+
+开发版 · 读取结构、生成、批量配置和重载。
+
+`mock describe ID` · `mock generate ID --model NAME` · `mock batch FILE [--dry-run]` · `mock reload`
+
+```sh
+wingapi mock describe --collection books --replace
+```
+
+</details>
+
+<details>
+<summary><code>capture start</code> · <code>capture browser-files</code> <span>开始抓包</span></summary>
+
+启动抓包或导出浏览器扩展。
+
+`capture start ORIGIN` · `capture browser-files DIR`
+
+```sh
+wingapi capture start http://127.0.0.1:8787
+```
+
+</details>
+
+<details>
+<summary><code>capture list</code> · <code>capture get</code> · <code>capture diff</code> <span>查看记录</span></summary>
+
+列出、查看或对比 HAR 记录。
+
+`capture list HAR` · `capture get HAR ID` · `capture diff HAR BEFORE AFTER`
+
+```sh
+wingapi capture list sample.har --filter books
+```
+
+</details>
+
+<details>
+<summary><code>capture import</code> <span>转换记录</span></summary>
+
+将记录转为 api、case 或 mock，默认仅预览。
+
+`capture import HAR [--as TYPE] [--apply]`
+
+```sh
+wingapi capture import sample.har --as case
+```
+
+</details>
+
+<details>
+<summary><code>load</code> <span>接口压测</span></summary>
+
+预览压测计划。仅在授权的非生产环境加 --confirm-test 执行。
+
+```sh
+wingapi load case_books --env Development --allow-origin http://127.0.0.1:8787
+wingapi load --plan flow.json --env Development --allow-origin http://127.0.0.1:8787 \
+  --stages 2:5s,5:5s --concurrency 4 --interval 1s --threshold 'p95<500,errorRate<1%'
+```
+
+- 用 ID 压测单个接口或用例，或复用上面的 `flow.json`。支持 1–100 个同源串行步骤，每步仅填 `id`。支持 GET、HEAD 和明确授权的 POST（另加 `--allow-post`），保留声明式断言和非临时后置提取。禁止脚本、前置操作、上传和重定向。步骤失败结束本轮。
+- 固定速率用 `--rps N --duration S`，固定并发用 `--vus N --duration S`，阶梯模式用 `--stages RPS:秒数,...`。全流程合计最多 100 HTTP 请求/秒、32 并发、60 秒，另可加 `--warmup 0..10`。超时用 `--timeout-ms`。用 `--data FILE` 循环读取 CSV/JSON，`--cookies` 仅在当轮共享。
+- 确认目标、请求上限和副作用后才加 `--confirm-test`。执行时加 `--format ndjson` 可读进度和最终汇总。检查 `state`、`reason`、`dropped`、`stages`、`intervals`、`steps` 和 `flows`。延迟以毫秒计。默认要求零失败，可用 `errorRate` 指定容许范围。阈值未通过、无样本、漏发等失败退出 4。
+- MCP 单独启动 `mcp --allow-load-plan flow.json --env Development --allow-origin http://127.0.0.1:8787 --stages 2:5s,5:5s`，单项用 `--allow-load ID`。同一连接先调用 `load_plan`，再用返回的 `planId` 调用 `load_start`，通过 `load_status` 查询或 `load_stop` 停止。启动后 5 分钟内仅能授权执行一次。
+
+</details>
+
+## 文档与站点
+
+<details>
+<summary><code>docs sites</code> · <code>docs list</code> · <code>docs translations</code> <span>站点与翻译</span></summary>
+
+查看站点、页面和翻译进度。
+
+`docs sites` · `docs list` · `docs translations`
+
+```sh
+wingapi docs sites
+```
+
+</details>
+
+<details>
+<summary><code>docs tree</code> · <code>docs set-tree</code> <span>站点目录</span></summary>
+
+查看或更新大纲。
+
+`docs tree` · `docs set-tree FILE --if-match VERSION`
+
+```sh
+wingapi docs tree --site catalog
+```
+
+</details>
+
+<details>
+<summary><code>docs get</code> · <code>docs generate</code> <span>读取与生成</span></summary>
+
+读取或生成页面。
+
+`docs get ID` · `docs generate ID`
+
+```sh
+wingapi docs get list_books
+```
+
+</details>
+
+<details>
+<summary><code>docs check</code> · <code>docs preview</code> <span>校验与预览</span></summary>
+
+检查或预览草稿。
+
+`docs check ID [FILE]` · `docs preview ID [FILE]`
+
+```sh
+wingapi docs preview list_books draft.md
+```
+
+</details>
+
+<details>
+<summary><code>docs set</code> <span>保存页面</span></summary>
+
+按版本保存。set 和 set-tree 均支持 --dry-run。
+
+`docs set ID FILE --if-match VERSION`
+
+```sh
+wingapi docs set list_books draft.md --if-match VERSION --dry-run
+```
+
+</details>
+
+<details>
+<summary><code>docs validate</code> · <code>docs build</code> <span>验证与导出</span></summary>
+
+校验文档、导出单页 HTML 或静态站点。
+
+`docs validate` · `docs build --output FILE` · `docs build --format site --output DIR`
+
+```sh
+wingapi docs build --site catalog --output catalog.html
+```
+
+</details>
 
 ## AI 工具速查
 
@@ -255,77 +528,18 @@ wingapi --project examples/orbit-books ai api_search '{"kind":"Case","fields":["
 | 场景 | `ai` 后的命令 |
 | --- | --- |
 | 项目与资源 | `capabilities_get` · `project_lint` · `project_refresh` · `collection_list` · `resource_get` |
-| 搜索与查看 | `search` · `get` · `api_search` · `api_get` · `model_search` · `model_get` |
-| 预览与执行 | `preview` · `run_plan` · `run_batch_plan` · `run` · `batch` |
-| 评审与编辑 | `change_plan` · `change_preview` · `change_apply` · `change_undo` · `plan` · `apply` · `undo` |
+| 搜索与查看 | `api_search` · `api_get` · `model_search` · `model_get` |
+| 预览与执行 | `run_plan` · `run_batch_plan` |
+| 评审与编辑 | `change_plan` · `change_preview` · `change_apply` · `change_undo` |
 | 脚本与历史 | `script_scan` · `script_check` · `git_status` · `git_diff` · `git_history` · `activity_list` |
 | 导入与抓包 | `import_plan` · `import_apply` · `capture_list` · `capture_get` · `capture_diff` · `capture_har` · `capture_status` · `capture_clear` · `capture_plan` · `capture_apply` |
 | 运行会话 | `run_start` · `run_get` · `run_list` · `run_diff` · `run_cancel` |
 
 可用工具取决于授权。将相同授权参数传给 `ai tools` 查看工具列表。每次 CLI 调用都创建新会话，连续查询运行状态请使用同一个 MCP 连接。
 
-需要保存修改时，先用 `ai plan -` 预览受影响的文件，再将返回的 `planId` 和同一份 JSON 交给 `ai apply PLAN_ID - --allow-write`。项目发生变化后需重新预览。`ai undo UNDO_ID --allow-write` 可撤销最近一次可恢复的变更。参见[完整示例](../skills/wingapi/references/workflows.md)。
+## 相关指南
 
-## 导入预览
-
-```sh
-wingapi --project examples/orbit-books import fixtures/postman.json --include-steps --dry-run
-```
-
-`import FILE` 支持导入 Postman、Apifox、OpenAPI 和 cURL 等数据。移除 `--dry-run` 前检查兼容性报告、环境地址、脚本权限和变量存储位置。支持变量存储的导入可指定 `--storage local`、`shared`、`keychain` 或 `template`。
-
-- `postman-run COLLECTION --allow-origin ORIGIN --data FILE` 可按 CSV 或 JSON 数据逐行运行。执行前检查集合里的所有操作。
-- `packages list`、`packages install NAME@VERSION` 和 `packages remove NAME@VERSION` 管理脚本依赖。WingApi 支持部分 Postman 脚本 API。
-
-## Mock、抓包与压测
-
-| 命令 | 用法 |
-| --- | --- |
-| `mock list` · `mock save ID` · `mock remove ID` | 查看、保存或移除 Mock。保存时可指定 `--status`、`--delay-ms`、`--body FILE`。 |
-| `mock start` · `mock status` · `mock stop` | 在本机启动、查看或停止 Mock。`--port 0` 自动分配空闲端口。 |
-| `mock describe` · `mock generate` · `mock batch` · `mock reload` | 支持这些命令的版本可读取接口结构、用本地 Ollama 模型生成示例、批量导入或重载已保存路由。先查 `mock help`，批量导入前用 `mock batch FILE --dry-run` 预览。 |
-| `capture start ORIGIN` · `capture browser-files DIR` | 抓取已授权的流量或导出浏览器扩展。代理参数见 `capture help`。 |
-| `capture list HAR` · `capture get HAR ID` · `capture diff HAR BEFORE AFTER` | 查看、筛选或对比本地 HAR 文件中的请求。 |
-| `capture import HAR --as case` | 预览转换为 `api`、`case` 或 `mock` 的结果，加 `--apply` 保存。 |
-
-以下命令仅预览压测计划，输出应包含 `sent:0`。只有在获授权的非生产环境才添加 `--confirm-test` 执行。POST 还需 `--allow-post`。并发数、每秒请求数、预热和时长限制见 `load help`。
-
-```sh
-wingapi --project examples/orbit-books load case_books \
-  --env Development --allow-origin http://127.0.0.1:8787
-```
-
-### 生成与批量配置本地 Mock
-
-1. 执行 `wingapi --project examples/orbit-books mock describe --collection books --replace`，查看 HTTP 接口和响应结构。这里的 `--replace` 让预览包含已有 Mock 的接口，这条命令不会修改文件。
-2. 让 AI 按响应结构生成虚构数据。将上一步返回的 `revision` 和 `items` 数组保存到 `mocks.json`，每项包含 `id`、`status`、`body`。参见[批量 JSON 示例](../skills/wingapi/references/workflows.md#local-mock)。如需使用本地 Ollama 模型，可用 `mock generate --collection books --model NAME --replace` 生成预览。
-3. 执行 `wingapi --project examples/orbit-books mock batch mocks.json --replace --dry-run` 检查改动。确认要覆盖这些 Mock 后再移除 `--dry-run`。若要保留已有 Mock，所有步骤均省略 `--replace`。
-
-## 文档导出
-
-```sh
-wingapi --project examples/orbit-books docs sites
-wingapi --project examples/orbit-books docs translations
-wingapi --project examples/orbit-books docs validate
-wingapi --project examples/orbit-books docs build --site catalog --format site --output orbit-site
-```
-
-打开 `orbit-site/index.html`。每次导出选择新目录，或省略 `--format site` 并指定新 HTML 文件名来导出单文件。编辑双语文档时可用 `--lang en` 或 `--lang zh-CN` 选择语言。
-
-- `docs list`、`docs get ID`、`docs generate ID` 分别列出、读取和生成页面。
-- `docs check ID FILE` 和 `docs preview ID FILE` 检查和预览草稿。使用 `docs get ID` 返回的版本执行 `docs set ID FILE --if-match VERSION --dry-run`。
-- `docs tree` 读取站点目录。用 `docs set-tree FILE --if-match VERSION --dry-run` 预览目录变更，确认后移除 `--dry-run` 写入。
-
-## 常见问题
-
-| 现象 | 处理方法 |
-| --- | --- |
-| 无法连接本地服务 | 检查 `mock status`、端口 8787 和 Development 环境。 |
-| `MISSING_VARIABLES` · `NOT_READY` | 运行 `ai preview`，查看 `missingVariables` 和 `reason`，核对环境、参数、脚本和上传权限。 |
-| `PERMISSION_DENIED` · `ORIGIN_DENIED` | 在同一会话通过 `capabilities_get` 核对 ID、来源、剩余额度和有效期。 |
-| `PROJECT_CHANGED` | 刷新项目，重新预览并核对新计划。 |
-| `TRANSPORT_FAILED` | 若 `remoteOutcome` 为 `unknown`，先核实业务记录，避免重复写入。 |
-
-**退出码**　AI 命令中，0 表示命令成功，1 表示 CLI 错误，2 表示输入或项目校验失败，3 表示未授权，4 表示执行或批次失败，5 表示单次断言失败，6 表示项目已变化。普通 `send` 的 `failures` 非空时返回 2。请同时检查标准输出和错误输出。
-
-当前源码版的 `send`、`ai run` 和 `ai batch` 会将非预期 HTTP 4xx、5xx 判为失败。明确断言了对应状态码，且其他检查均通过时，负向用例可以通过。旧版单次执行遇到 HTTP 错误仍可能返回 0。请同时核对 HTTP 状态、断言和预期业务结果。
+- <a id="mcp"></a>[MCP](manual/zh/mcp.md)
+- <a id="导入预览"></a>[迁移项目](manual/zh/import.md)
+- <a id="文档导出"></a>[编写与导出 API 文档](manual/zh/publish.md)
+- <a id="生成与批量配置本地-mock"></a>[本地 Mock 与批量生成](manual/zh/mock.md)
