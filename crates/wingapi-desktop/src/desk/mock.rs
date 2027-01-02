@@ -1,5 +1,6 @@
 //! 项目服务按需启动，接口编辑器只维护响应。发送始终使用原有 HTTP 流程。
 use super::*;
+use cpui::Color;
 use std::collections::BTreeMap;
 use wingapi_app::mock::{self, Route, Router, Server};
 
@@ -577,23 +578,32 @@ impl Page {
 
 impl Desk {
     pub(super) fn mock_status(&self, ui: &mut Ui<'_>) -> bool {
-        if let Some(panel) = &self.mock
-            && panel.active()
-        {
-            ui.button(format_args!("Mock :{}", panel.port))
-                .aria_label(tr("Mock 运行中"))
-                .small()
-                .icon(I::Play)
-                .tooltip(&panel.url)
-                .clicked()
-        } else {
+        let mut t = ui.theme();
+        if let Some(panel) = self.mock.as_ref().filter(|p| p.active()) {
+            (t.secondary, t.secondary_foreground) = if t.is_dark() {
+                (Color::hex(0x1e3630), Color::hex(0x79e0ac))
+            } else {
+                (t.surface.mix(t.success, 0.12), t.success)
+            };
+            return ui.with_theme(t, |ui| {
+                ui.button(format_args!("●  Mock :{}", panel.port))
+                    .aria_label(tr("Mock 运行中"))
+                    .small()
+                    .tooltip(&panel.url)
+                    .clicked()
+            });
+        }
+        if t.is_dark() {
+            t.secondary = Color::hex(0x2a2e35);
+            t.secondary_foreground = Color::hex(0xe7ebf0);
+        }
+        ui.with_theme(t, |ui| {
             ui.button("Mock")
                 .small()
-                .ghost()
                 .icon(I::Server)
                 .tooltip(tr("本地 Mock"))
                 .clicked()
-        }
+        })
     }
 
     pub(super) fn open_mock_project(&mut self, ui: &mut Ui<'_>) {
