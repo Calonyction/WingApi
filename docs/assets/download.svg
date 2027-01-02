@@ -13,6 +13,6 @@
   <path d="M34 22v14m-6-6 6 6 6-6M24 37v3a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-3" fill="none" stroke="#e34516" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
   <g font-family="system-ui, -apple-system, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif">
     <text x="66" y="29" font-size="18" font-weight="700" fill="#111d35" textLength="161" lengthAdjust="spacingAndGlyphs">Download WingApi</text>
-    <text x="66" y="49" font-size="13" font-weight="500" fill="#35253a" textLength="158" lengthAdjust="spacingAndGlyphs">macOS · Windows · Linux</text>
+    <text x="66" y="49" font-size="13" font-weight="500" fill="#35253a" textLength="158" lengthAdjust="spacingAndGlyphs">Macos · Windows · Linux</text>
   </g>
 </svg>
