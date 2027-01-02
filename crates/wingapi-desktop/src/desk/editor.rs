@@ -308,7 +308,9 @@ pub(super) fn tabs(ui: &mut Ui<'_>, index: &mut usize, names: &[&str], n: usize)
     ui.with_theme(tab_theme(ui.theme()), |ui| {
         for (i, label) in names.iter().take(n).enumerate() {
             let button = ui.button(*label).small();
-            let button = if *label == tr("正文") {
+            let button = if *label == "Mock" {
+                button.aria_label(tr("接口 Mock"))
+            } else if *label == tr("正文") {
                 button.aria_label(if i == 0 {
                     tr("响应正文")
                 } else {
@@ -778,10 +780,10 @@ impl Desk {
                     if matches!(p.panel, 9 | 10) {
                         p.after = p.panel == 10;
                     }
-                    let mut indices = [0, 1, 2, 3, if p.after { 10 } else { 9 }, docs::TAB, 4, 7, 8];
+                    let mut indices = [0, 1, 2, 3, if p.after { 10 } else { 9 }, docs::TAB, 4, mock::TAB, 7, 8];
                     let mut names = [
                         tr("参数"), tr("请求头"), tr("正文"), tr("认证"), tr("脚本"),
-                        tr("文档"), "Cookie", tr("设置"), tr("预览"),
+                        tr("文档"), "Cookie", "Mock", tr("设置"), tr("预览"),
                     ];
                     let full = if english() { 462. } else { 380. };
                     let tab_room = if room < full + 57. { room - 18. } else { room - 57. };
@@ -799,18 +801,16 @@ impl Desk {
                         indices[visible - 1..6].rotate_right(1);
                         names[visible - 1..6].rotate_right(1);
                     }
+                    // Mock 始终紧挨“更多”左侧，折叠的标签保持原顺序。
+                    indices[visible..=7].rotate_right(1);
+                    names[visible..=7].rotate_right(1);
                     let mut tab = indices.iter().position(|i| *i == p.panel).unwrap_or(usize::MAX);
                     let mut theme = ui.theme();
                     if room < full + 57. {
                         theme.spacing = 4.;
                     }
-                    ui.with_theme(theme, |ui| tabs(ui, &mut tab, &names, visible));
-                    let mut next = indices.get(tab).copied().unwrap_or(p.panel);
-                    ui.with_theme(tab_theme(theme), |ui| {
-                        let button = ui.button("Mock").small().aria_label(tr("接口 Mock"));
-                        let button = if p.panel == mock::TAB { button } else { button.ghost() };
-                        if button.clicked() { next = mock::TAB; }
-                    });
+                    ui.with_theme(theme, |ui| tabs(ui, &mut tab, &names, visible + 1));
+                    let next = indices.get(tab).copied().unwrap_or(p.panel);
                     if p.panel != next {
                         if p.panel == docs::TAB && !p.doc_dirty() {p.doc=None;}
                         p.panel=next;
