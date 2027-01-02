@@ -167,21 +167,34 @@ fn static_target_and_explicit_post() {
 }
 #[test]
 fn mcp_one_shot_with_cancellation() {
+    check_mcp(false);
+}
+#[test]
+fn mcp_staged_plan_is_fixed_at_startup() {
+    check_mcp(true);
+}
+fn check_mcp(flow: bool) {
     let t = Demo::new(200, 20);
     let origin = t.server.url();
     let plain = t.cli().args(["ai", "tools"]).output().unwrap();
     assert!(!String::from_utf8_lossy(&plain.stdout).contains("load_start"));
-    let mut child = t
-        .cli()
-        .args([
-            "mcp",
-            "--allow-load",
-            "sample",
-            "--base-url",
-            &origin,
-            "--allow-origin",
-            &origin,
-        ])
+    let mut cmd = t.cli();
+    cmd.args(["mcp", "--base-url", &origin, "--allow-origin", &origin]);
+    if flow {
+        let file = t.root.join("mcp-flow.json");
+        fs::write(&file, r#"{"requests":[{"id":"sample"},{"id":"sample"}]}"#).unwrap();
+        cmd.arg("--allow-load-plan").arg(file).args([
+            "--stages",
+            "2:3s,4:2s",
+            "--interval",
+            "1s",
+            "--threshold",
+            "p95<500",
+        ]);
+    } else {
+        cmd.args(["--allow-load", "sample"]);
+    }
+    let mut child = cmd
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()
@@ -216,6 +229,12 @@ fn mcp_one_shot_with_cancellation() {
     assert!(call("load_start", json!({"planId":"wrong"}))["error"].is_object());
     let plan = call("load_plan", json!({}));
     assert_eq!(plan["origin"], origin);
+    if flow {
+        assert_eq!(plan["steps"].as_array().unwrap().len(), 2);
+        assert_eq!(plan["maxRequests"], 14);
+        assert_eq!(plan["interval"], 1);
+        assert_eq!(plan["thresholds"][0][0], "p95");
+    }
     assert_eq!(t.server.counts().1, 0);
     let data = json!({"planId":plan["planId"]});
     assert!(call("load_start", data.clone())["state"].is_string());
@@ -280,4 +299,252 @@ fn mcp_rejects_stale_plans_and_stops_on_disconnect() {
     let hits = t.server.counts().1;
     thread::sleep(Duration::from_millis(200));
     assert_eq!(hits, t.server.counts().1);
+}
+
+#[test]
+fn staged_load_streams_and_gates_without_leaking_payloads() {
+    let t = Demo::new(200, 12);
+    let origin = t.server.url();
+    let run = |extra: &[&str]| {
+        t.cli()
+            .args([
+                "load",
+                "sample",
+                "--base-url",
+                &origin,
+                "--allow-origin",
+                &origin,
+                "--stages",
+                "2:1s,4:1s",
+                "--interval",
+                "1s",
+                "--threshold",
+                "p95<1,errorRate<1%",
+            ])
+            .args(extra)
+            .output()
+            .unwrap()
+    };
+    let preview = run(&[]);
+    let data: Value = serde_json::from_slice(&preview.stdout).unwrap();
+    assert_eq!(data["plan"]["maxRequests"], 6);
+    assert!(!run(&["--duration", "1", "--confirm-test"]).status.success());
+    assert_eq!(t.server.counts().1, 0);
+    let out = run(&["--format", "ndjson", "--confirm-test"]);
+    assert_eq!(out.status.code(), Some(4), "{out:?}");
+    let bytes = String::from_utf8(out.stdout).unwrap();
+    assert!(!bytes.contains("private-"));
+    let events: Vec<Value> = bytes
+        .lines()
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    assert_eq!(events[0]["event"], "progress");
+    assert_eq!(events[0]["window"]["startSec"], 0);
+    let summary = events.last().unwrap();
+    assert_eq!(summary["event"], "summary");
+    let r = &summary["data"];
+    assert_eq!(r["reason"], "thresholdFailed");
+    assert_eq!(r["thresholds"]["passed"], false);
+    assert_eq!(r["stages"][0]["sent"], 2);
+    assert_eq!(r["stages"][1]["sent"], 4);
+    assert_eq!(r["intervals"][0]["finished"], 2);
+    assert_eq!(r["intervals"][1]["finished"], 4);
+    assert_eq!(t.server.counts().1, 6);
+}
+
+#[test]
+fn shared_plan_data_and_extraction_are_bounded() {
+    let t = Demo::new(200, 0);
+    let origin = t.server.url();
+    let mut ws = Workspace::open(&t.root.join("demo")).unwrap();
+    let mut first = ws.read_item("sample").unwrap();
+    first.hooks.after.push(
+        serde_json::from_value(
+            json!({"kind":"extract","name":"previous","scope":"global","target":"$.code"}),
+        )
+        .unwrap(),
+    );
+    ws.save(&first).unwrap();
+    let mut second = Item::new(
+        "后续请求",
+        "GET",
+        "{{baseUrl}}/sample?q={{previous}}&v={{row}}",
+    );
+    second.id = "second".into();
+    second.service = first.service.clone();
+    ws.save(&second).unwrap();
+    let file = t.root.join("flow.json");
+    fs::write(&file, r#"{"requests":[{"id":"sample"},{"id":"second"}]}"#).unwrap();
+    let csv = t.root.join("rows.csv");
+    fs::write(&csv, "row\nprivate-a\nprivate-b\n").unwrap();
+    let run = |cmd: &[&str]| {
+        t.cli()
+            .args(cmd)
+            .args([
+                "--plan",
+                file.to_str().unwrap(),
+                "--data",
+                csv.to_str().unwrap(),
+                "--cookies",
+                "--base-url",
+                &origin,
+                "--allow-origin",
+                &origin,
+            ])
+            .output()
+            .unwrap()
+    };
+    let data = |cmd: &[&str]| {
+        let out = run(cmd);
+        assert!(out.status.success(), "{out:?}");
+        assert!(!String::from_utf8_lossy(&out.stdout).contains("private-"));
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+    assert!(
+        !run(&[
+            "ai",
+            "batch",
+            "--allow-collection",
+            &second.service,
+            "--max-runs",
+            "3",
+            "--allow-input"
+        ])
+        .status
+        .success()
+    );
+    let plan = data(&[
+        "ai",
+        "run_batch_plan",
+        "--allow-collection",
+        &second.service,
+        "--max-runs",
+        "4",
+        "--allow-input",
+    ]);
+    assert_eq!(plan["count"], 4);
+    assert_eq!(t.server.counts().1, 0);
+    let r = data(&[
+        "ai",
+        "batch",
+        "--allow-collection",
+        &second.service,
+        "--max-runs",
+        "4",
+        "--allow-input",
+    ]);
+    assert_eq!(r["items"][3]["iteration"], 1);
+    assert_eq!(r["finished"], 4);
+    let r = data(&["load", "--stages", "4:1s", "--confirm-test"]);
+    assert_eq!(r["steps"][1]["finished"], 2);
+    assert_eq!(r["flows"]["finished"], 2);
+    assert_eq!(t.server.counts().1, 8);
+    second.request.method = "POST".into();
+    ws.save(&second).unwrap();
+    assert!(!run(&["load", "--confirm-test"]).status.success());
+    assert_eq!(t.server.counts().1, 8);
+}
+
+#[test]
+fn case_only_batch_reports_failed_assertions_without_values() {
+    let t = Demo::new(200, 0);
+    let origin = t.server.url();
+    let mut ws = Workspace::open(&t.root.join("demo")).unwrap();
+    let mut case = ws.read_item("sample").unwrap().as_case(false);
+    case.assert
+        .push(json!({"target":"$.token","equals":"private-wrong"}));
+    ws.save(&case).unwrap();
+    let doc =
+        json!({"collectionId":case.service,"kind":"Case","iterations":2,"stopOnFailure":false});
+    let run = |tool: &str| {
+        t.cli()
+            .args([
+                "ai",
+                tool,
+                &doc.to_string(),
+                "--base-url",
+                &origin,
+                "--allow-origin",
+                &origin,
+                "--allow-collection",
+                &case.service,
+                "--max-runs",
+                "2",
+            ])
+            .output()
+            .unwrap()
+    };
+    let preview = run("run_batch_plan");
+    let plan: Value = serde_json::from_slice(&preview.stdout).unwrap();
+    assert_eq!(plan["count"], 2);
+    assert_eq!(plan["ids"], json!([case.id]));
+    assert_eq!(t.server.counts().1, 0);
+    let result = run("batch");
+    assert_eq!(result.status.code(), Some(4));
+    assert!(!String::from_utf8_lossy(&result.stdout).contains("private-"));
+    let r: Value = serde_json::from_slice(&result.stdout).unwrap();
+    assert_eq!(r["failed"], 2);
+    assert_eq!(r["items"][1]["iteration"], 1);
+    assert_eq!(r["items"][1]["failedAssertions"], json!([2]));
+    assert_eq!(t.server.counts().1, 2);
+}
+
+#[test]
+fn data_rows_are_isolated_and_origin_is_rechecked() {
+    let t = Demo::new(200, 0);
+    let other = Demo::new(200, 0);
+    let origin = t.server.url();
+    let mut ws = Workspace::open(&t.root.join("demo")).unwrap();
+    let mut item = ws.read_item("sample").unwrap();
+    item.request.path = "{{endpoint}}/sample".into();
+    ws.save(&item).unwrap();
+    let path = t.root.join("rows.json");
+    fs::write(
+        &path,
+        json!([{"endpoint":origin},{"endpoint":other.server.url()}]).to_string(),
+    )
+    .unwrap();
+    let out = t
+        .cli()
+        .args([
+            "load",
+            "sample",
+            "--data",
+            path.to_str().unwrap(),
+            "--allow-origin",
+            &origin,
+            "--vus",
+            "1",
+            "--duration",
+            "1",
+            "--confirm-test",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(4), "{out:?}");
+    let report: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["reason"], "targetDenied");
+    assert_eq!(other.server.counts().1, 0);
+    assert_eq!(t.server.counts().1, 1);
+    let doc = json!({"requests":[{"id":"sample"}],"data":[{"endpoint":origin},{}]});
+    let out = t
+        .cli()
+        .args([
+            "ai",
+            "batch",
+            &doc.to_string(),
+            "--allow-run",
+            "sample",
+            "--allow-origin",
+            &origin,
+            "--allow-input",
+            "--max-runs",
+            "2",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(4));
+    let r: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(r["items"][1]["remoteOutcome"], "not_sent");
+    assert_eq!(t.server.counts().1, 2);
 }

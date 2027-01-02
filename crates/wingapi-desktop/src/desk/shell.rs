@@ -409,7 +409,7 @@ impl Desk {
         let accepted = self.settings_panel.is_none() && self.completion.keys(ui, typing);
         let before = self.preferences;
         if self.settings_panel.is_none()
-            && (self.protocols.is_some() || self.documentation.open || self.extensions.open || self.shared.is_some() || self.variables.is_some())
+            && (self.protocols.is_some() || self.documentation.open || self.shared.is_some() || self.variables.is_some())
         {
             let enabled = self.tool.is_none() && !typing && !ui.is_dialog_open("desk");
             if self.panel_command(ui, Cmd::Settings, enabled) {
@@ -423,15 +423,6 @@ impl Desk {
                 if panel.render(ui, self) {
                     self.protocols = Some(panel);
                 }
-            } else if self.extensions.open {
-                self.extensions.render(
-                    ui,
-                    &self.ws,
-                    &self.ctx,
-                    &self.vault,
-                    before.extensions,
-                    &mut self.pages[self.active],
-                );
             } else {
                 self.shared_view(ui);
             }
@@ -505,7 +496,7 @@ impl Desk {
             || self.missing.is_some()
             || self.tool.is_some()
             || ui.is_dialog_open("desk")
-            || (self.extensions.mock.is_some() && ui.is_dialog_open("mock"))
+            || (self.mock.is_some() && ui.is_dialog_open("mock"))
             || ui.is_dialog_open("quit");
         if !typing
             && self.preparing.as_ref().is_some_and(|run| run.direct)
@@ -675,10 +666,8 @@ impl Desk {
                         self.git.full = false;
                         self.extensions.show_capture();
                     }
-                    if let Some(mock) = &self.extensions.mock
-                        && mock.button(ui)
-                    {
-                        self.open_mock(ui, false);
+                    if self.mock_status(ui) {
+                        self.open_mock_project(ui);
                     }
                     if ui.button(tr("AI 接入")).small().ghost().clicked() {
                         self.popup(ui, Popup::Ai)
@@ -778,7 +767,12 @@ impl Desk {
                         self.git.compare(ui, visible, &self.shortcuts);
                         return;
                     }
+                    if self.extensions.capture_view == CaptureView::Tab { self.testing = None; }
                     self.tabs(ui, width, visible);
+                    if let Some(panel) = &mut self.testing {
+                        ui.key("testing", |ui| panel.render(ui, &self.ws, &self.ctx, &self.vault, self.local_mock));
+                        return;
+                    }
                     if self.extensions.capture_view == CaptureView::Tab {
                         ui.key("capture", |ui| self.extensions.capture_page(ui));
                         return;
@@ -1306,6 +1300,10 @@ impl Desk {
                         if ui.menu_item(tr("新建请求")).icon(I::FilePlus).clicked() {
                             add = Some((c.id.clone(), folder.clone().unwrap_or_default()))
                         }
+                        if folder.is_none() && ui.menu_item(tr("自动化测试")).icon(I::Play).clicked() {
+                            self.extensions.leave_capture();
+                            self.testing = Some(Box::new(testing::Panel::collection(&self.ws, &c.id, &c.name)));
+                        }
                         if folder.is_none() && ui.menu_item(tr("运行集合")).icon(I::Play).clicked() {
                             self.tool = Some(Box::new(tools::Dialog::run(&c.id)));
                             ui.open_dialog("workspace-tool");
@@ -1403,7 +1401,7 @@ impl Desk {
         let inset = (ui.title_bar_insets().left - visible).max(7.);
         let capture = self.extensions.capture_view != CaptureView::Closed;
         let right = title_right(ui, if capture { 530. } else { 430. });
-        let tab_space = width - inset - right - if capture { 104. } else { 0. };
+        let tab_space = width - inset - right - if self.testing.is_some() { 138. } else { 0. } - if capture { 104. } else { 0. };
         let compact = tab_space < 490.;
         let bar = TabBar {
             available: tab_space - 332.,
@@ -1434,7 +1432,7 @@ impl Desk {
                         let pinned = pos.pinned;
                         let p = &self.pages[i];
                         let active =
-                            self.active == i && self.extensions.capture_view != CaptureView::Tab;
+                            self.testing.is_none() && self.active == i && self.extensions.capture_view != CaptureView::Tab;
                         let x = Tab {
                             label: self.tab_label(p),
                             icon: (!pinned).then_some(if p.job.is_some() {
@@ -1443,7 +1441,7 @@ impl Desk {
                                 I::Globe
                             }),
                             active,
-                            dirty: p.dirty || p.doc_dirty(),
+                            dirty: p.has_edits(),
                             close: Some(&close_hint),
                         }
                         .show(ui, r, pos);
@@ -1486,6 +1484,14 @@ impl Desk {
                 if let Some(change) = change {
                     self.change_tab(change);
                     ui.request_repaint();
+                }
+                if let Some(panel) = &self.testing {
+                    let close = ui.row().h(TAB).px(7).gap(5).items_center().rounded(7).bg(selected(t)).children(|ui| {
+                        ui.icon(I::Zap).size(14).text_color(blue(t));
+                        ui.text(panel.title()).text_color(blue(t));
+                        tool(ui, I::Close, tr("返回工作区"))
+                    });
+                    if close { self.testing = None; }
                 }
                 if capture {
                     self.extensions.capture_tab(ui, compact);
@@ -1558,7 +1564,11 @@ impl Desk {
         line(ui)
     }
     fn environment_menu(&mut self, ui: &mut Ui<'_>, compact: bool) {
-        let name = if self.ctx.environment.is_empty() {
+        let name = if self.local_mock && self.mock.as_ref().is_none_or(|p| !p.active()) {
+            tr("Mock 已停止")
+        } else if self.local_mock {
+            tr("本地 Mock")
+        } else if self.ctx.environment.is_empty() {
             tr("无环境")
         } else {
             &self.ctx.environment
@@ -1578,25 +1588,38 @@ impl Desk {
             .button(label)
             .small()
             .ghost()
-            .icon(I::Globe)
+            .icon(if self.local_mock { I::Server } else { I::Globe })
             .icon_end(I::ChevronDown)
             .tooltip(self.shortcuts.hint(Cmd::SwitchEnv, name))
             .response();
         ui.dropdown_menu(&b).children(|ui| {
+            if self.mock.as_ref().is_some_and(|panel| panel.active())
+                && ui.menu_item(tr("本地 Mock"))
+                    .icon(I::Server)
+                    .checked(self.local_mock)
+                    .keep_open(false)
+                    .clicked()
+            {
+                self.local_mock = true;
+            }
             if ui
                 .menu_item(tr("无环境"))
-                .checked(self.ctx.environment.is_empty())
+                .checked(!self.local_mock && self.ctx.environment.is_empty())
+                .keep_open(false)
                 .clicked()
             {
+                self.local_mock = false;
                 self.ctx.environment.clear();
                 self.saved_dirty = true
             }
             for k in self.ws.manifest.environments.keys() {
                 if ui
                     .menu_item(k)
-                    .checked(*k == self.ctx.environment)
+                    .checked(!self.local_mock && *k == self.ctx.environment)
+                    .keep_open(false)
                     .clicked()
                 {
+                    self.local_mock = false;
                     self.ctx.environment = k.clone();
                     self.saved_dirty = true
                 }
@@ -1687,12 +1710,24 @@ impl Desk {
                             }
                         });
                         ui.column().w(1).h(16).bg(t.border_strong).children(|_| {});
-                        let url = &mut p.item.request.path;
-                        let original = url.clone();
+                        // 显示发送时隐式使用的地址变量，项目中仍保存相对路径。
+                        const BASE: &str = "{{baseUrl}}";
+                        let relative = |s: &str| s.starts_with('/') && !s.starts_with("//");
+                        let path = &mut p.item.request.path;
+                        let local = self.mock.as_ref().filter(|_| self.local_mock).and_then(|p| p.url());
+                        let implicit = local.is_none() && !p.editing_relative_path && relative(path);
+                        let mut url = if let Some(base) = local {
+                            ui.text(base).text_color(t.success).text_sm().tooltip(tr("本地 Mock"));
+                            mock::split_address(path).1.to_owned()
+                        } else if implicit {
+                            format!("{BASE}{path}")
+                        } else {
+                            path.clone()
+                        };
                         let input = ui.input().text.clone();
                         let r = hover.input(
                             ui,
-                            url,
+                            &mut url,
                             trace::Input::Address,
                             tr("请求地址"),
                             tr("输入 URL 或粘贴 cURL"),
@@ -1705,20 +1740,29 @@ impl Desk {
                             ui.focus(&r);
                             ui.select_text(&r, 0..url.len());
                         }
+                        // 手动输入相对路径时等到失焦再补前缀，避免打断光标和撤销。
+                        if p.editing_relative_path && !r.focused() {
+                            ui.request_repaint();
+                        }
+                        p.editing_relative_path = r.focused() && relative(&url);
                         if r.changed() {
                             if r.pasted() && curl::looks_like(&input) {
                                 paste = Some(input);
-                                *url = original
                             } else if r.pasted()
                                 && input.is_empty()
                                 && let Some(text) =
                                     ui.clipboard_text().filter(|s| curl::looks_like(s))
                             {
                                 paste = Some(text);
-                                *url = original
-                            } else if r.pasted() && curl::looks_like(url) {
-                                paste = Some(std::mem::replace(url, original))
+                            } else if r.pasted() && curl::looks_like(&url) {
+                                paste = Some(url)
                             } else {
+                                if local.is_some() && relative(&url) {
+                                    url.insert_str(0, mock::split_address(path).0);
+                                } else if implicit && url.strip_prefix(BASE).is_some_and(relative) {
+                                    url.drain(..BASE.len());
+                                }
+                                *path = url;
                                 p.dirty = true
                             }
                         }
@@ -1817,15 +1861,18 @@ impl Desk {
             {
                 self.popup(ui, Popup::SaveCase)
             }
-            if self.preferences.extensions.mock && ui.menu_item(tr("本地 Mock")).clicked() {
-                self.open_mock(ui, false);
-            }
             if self
                 .shortcuts
                 .menu(ui, Cmd::Form(Popup::Metadata), "接口信息与示例")
                 .clicked()
             {
                 self.popup(ui, Popup::Metadata)
+            }
+            if ui.menu_item(tr("性能测试")).icon(I::Zap).clicked() {
+                match self.current().edits() {
+                    Ok(item) => self.testing = Some(Box::new(testing::Panel::single(item))),
+                    Err(e) => self.message = e,
+                }
             }
             if ui.menu_item(tr("复制带 SSL 证书的完整 cURL")).clicked() {
                 if let Err(e) = self.open_ssl_curl(ui) {
@@ -1861,10 +1908,12 @@ impl Desk {
         });
     }
     pub(super) fn copy(&mut self, ui: &mut Ui<'_>, safe: bool) {
-        let result = self
-            .current()
-            .edits()
-            .and_then(|doc| export_curl(&self.ws.manifest, &doc, &self.ctx, safe));
+        let result = if self.local_mock {
+            self.mock_plan().and_then(|plan| plan.curl(safe))
+        } else {
+            self.current().edits()
+                .and_then(|doc| export_curl(&self.ws.manifest, &doc, &self.ctx, safe))
+        };
         self.finish_copy(ui, result, safe);
     }
     pub(super) fn finish_copy(&mut self, ui: &mut Ui<'_>, result: Result<String>, safe: bool) {

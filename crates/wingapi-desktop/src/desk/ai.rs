@@ -1,5 +1,6 @@
 //! AI 接入使用应用自带的 CLI 和本机 Codex，检测不会发送业务请求。
 mod install;
+mod skill;
 use super::*;
 use std::{
     io::{Read, Write},
@@ -14,6 +15,7 @@ use wingapi_app::automation::{
 #[derive(Default)]
 pub(super) struct Setup {
     installer: Option<install::State>,
+    skill_status: String,
     selected: usize,
     environment: String,
     grant: Option<Grant>,
@@ -335,6 +337,7 @@ impl Form {
                 .get_or_insert_with(install::State::inspect)
                 .show(ui);
         });
+        skill::show(ui, &mut self.ai.skill_status, &self.cli_command);
         preferences::group(ui, "MCP · 当前项目", |ui| {
             ui.column().w_fill().py(12).gap(8).children(|ui| {
                 self.ai_panel(ui, ws, dir, item);

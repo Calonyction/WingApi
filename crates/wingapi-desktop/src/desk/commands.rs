@@ -87,6 +87,7 @@ pub(super) enum Action {
     CloseTabs(TabRange),
     SwitchEnv,
     ChooseEnv(usize),
+    ChooseMock,
     ChooseRequest(usize),
     ChooseTab(Option<usize>),
     Tab(bool),
@@ -463,10 +464,13 @@ impl Desk {
                     .map(|(i, k)| {
                         (
                             if k.is_empty() { tr("无环境") } else { k },
-                            if k == self.ctx.environment { "✓" } else { "" },
+                            if !self.local_mock && k == self.ctx.environment { "✓" } else { "" },
                             ChooseEnv(i),
                         )
                     })
+                    .chain(self.mock.as_ref().filter(|panel| panel.active()).map(|_| {
+                        (tr("本地 Mock"), if self.local_mock { "✓" } else { "" }, ChooseMock)
+                    }))
                     .chain(std::iter::once((
                         tr("管理环境与变量"),
                         self.shortcuts.label(Environment),
@@ -630,6 +634,15 @@ impl Desk {
 
     pub(super) fn run_command(&mut self, ui: &mut Ui<'_>, action: Action) {
         use extensions::CaptureView;
+        if self.testing.is_some() && !self.git.active {
+            match action {
+                Close => { self.testing = None; return; }
+                Send | Preview | CopyCurl | Download | Pin | Star | CloseTabs(_)
+                | Form(Popup::Save | Popup::SaveCase | Popup::Metadata) => return,
+                FocusUrl | Request(_) | PasteCurl | Layout(_) => self.testing = None,
+                _ => {}
+            }
+        }
         if self.extensions.capture_view == CaptureView::Tab && !self.git.active {
             match action {
                 Close => {
@@ -714,7 +727,9 @@ impl Desk {
             ChooseRequest(i) => self.open_saved(i),
             ChooseTab(Some(i)) => self.go(i),
             ChooseTab(None) => self.extensions.show_capture(),
+            ChooseMock => self.local_mock = true,
             ChooseEnv(i) => {
+                self.local_mock = false;
                 self.ctx.environment = if i == 0 {
                     String::new()
                 } else if let Some(k) = self.ws.manifest.environments.keys().nth(i - 1) {

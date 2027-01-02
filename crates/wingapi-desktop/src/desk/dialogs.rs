@@ -86,6 +86,10 @@ impl Form {
 }
 impl Desk {
     pub(super) fn popup(&mut self, ui: &mut Ui<'_>, kind: Popup) {
+        if kind == Save && self.current().panel == mock::TAB && self.current().mock_dirty() {
+            self.apply_mock(true);
+            return;
+        }
         if kind==Save && self.current().panel==docs::TAB && self.current().doc.is_some() && self.ws.item_path(&self.current().item.id).is_some() {
             self.save_doc();
             return;
@@ -218,7 +222,7 @@ impl Desk {
             return Err(tr("请等待导入完成").into());
         }
         self.flush_saves(None);
-        if self.library.dirty() || self.pages.iter().any(|p| p.dirty || p.doc_dirty() || p.job.is_some()) {
+        if self.library.dirty() || self.pages.iter().any(|p| p.has_edits() || p.job.is_some()) {
             return Err(tr("请先保存或关闭草稿并结束发送").into());
         }
         let ws = if let Some(name) = new {
@@ -227,7 +231,9 @@ impl Desk {
             Workspace::open_indexed(root, &self.dir)?
         };
         self.persist();
+        let updates = std::mem::take(&mut self.updates);
         *self = Self::load(ws, self.dir.clone());
+        self.updates = updates;
         Ok(())
     }
     pub(super) fn files(&mut self, ui: &mut Ui<'_>) {

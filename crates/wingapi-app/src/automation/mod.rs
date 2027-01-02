@@ -9,6 +9,7 @@ mod run;
 pub use run::RunAccess;
 mod scripts;
 mod view;
+pub use view::mock_context;
 
 use crate::api::{Context, Workspace};
 use run::Execution;
@@ -291,13 +292,14 @@ fn catalog(execute: bool, write: bool) -> Vec<Value> {
         run_query["afterEvent"]=json!({"type":"integer","minimum":0,"maximum":9007199254740991u64});
         tools.push(tool("run_batch_plan","按列表顺序或集合预览批量执行。串行共享局部变量，并行时隔离变量。实际发送前逐条复核来源与权限",json!({
             "requests":{"type":"array","maxItems":2000,"minItems":1,"items":{"type":"object","required":["id"],"properties":{"id":resource,"input":{"type":"object"}}}},
-            "collectionId":resource,"timing":{"type":"boolean","description":"逐条附带耗时分解"},"parallel":{"type":"integer","minimum":1,"maximum":8},"stopOnFailure":{"type":"boolean"}
+            "data":{"type":"array","minItems":1,"maxItems":2000,"items":{"type":"object","additionalProperties":{"type":"string"}},"description":"每行使用独立变量，需 --allow-input，不能与 iterations 共用"},"iterations":{"type":"integer","minimum":1,"maximum":2000},
+            "collectionId":resource,"kind":{"type":"string","enum":["Case","Operation"],"description":"集合筛选，默认 Operation。仅运行用例请明确选择 Case"},"timing":{"type":"boolean","description":"逐条附带耗时分解"},"parallel":{"type":"integer","minimum":1,"maximum":8},"stopOnFailure":{"type":"boolean"}
         }),&[]));
         tools.push(tool("run_diff","对比同一会话内两个已结束的运行，按请求顺序比较状态、断言、字节与耗时",json!({"before":resource,"after":resource,"ignoreVolatile":{"type":"boolean"},"offset":page["offset"],"limit":page["limit"]}),&["before","after"]));
         tools.push(tool("run_list", "列出当前会话运行记录", page.clone(), &[]));
         tools.push(tool(
             "run_start",
-            "仅发送已授权的计划一次，返回 runId。需先调用 run_plan",
+            "仅发送已授权的计划一次，返回 runId。需先调用 run_plan 或 run_batch_plan",
             json!({"planId":resource}),
             &["planId"],
         ));

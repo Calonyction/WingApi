@@ -59,6 +59,30 @@ hooks:
 
 - `--format junit` is for CI and `--format ndjson` emits result records followed by a summary at the end. Preserve JSON when selected fields matter. AI exit 1 can be a plain stderr error, 2 covers input and validation errors, 3 permission denial, 4 failed execution (including unexpected HTTP errors) or batch, 5 single-run assertion failure, 6 project changed. Inspect the payload. Re-read changed projects before replanning.
 
+### Reuse a test plan
+
+For a JSON file containing `{"requests":[{"id":"case_books"},{"id":"case_authors"}]}`, use `ai run_batch_plan --plan FILE` to preview and `ai batch --plan FILE` for an authorized run. Pass the same origin, environment, explicit ID grants and quota as above. Review `steps` and `truncated` (first 100 steps). For collection batches set `kind` to `Case` explicitly when intended. Inspect permissions and methods even if every row is a case. If the installed schema lacks this selector, enumerate IDs.
+
+Use `--data rows.csv --allow-input` or `--data rows.json --allow-input` for one iteration per row. MCP accepts `data` as an array of string maps. For repeats without data set `iterations` instead. Each iteration starts with isolated variables and cookies. Grant the total number of calls across all rows, at most 2000. Match zero-based `iteration`, `step` and `index` with the source plan. `failedAssertions` lists one-based saved check positions. Hook failures may have no saved check index.
+
+## Load testing
+
+Use the common subset of batch JSON, 1–100 ordered `requests`, each with just an `id`. Use only approved same-origin GET, HEAD or explicitly repeatable POST steps. Omit scripts, uploads, redirects, pre-hooks, per-step input overrides and parallel execution. Saved assertions and non-temporary post-extractions are supported. Do not silently remove business checks to make a plan pass.
+
+```sh
+printf '%s\n' '{"requests":[{"id":"case_books"},{"id":"case_authors"}]}' |
+  "$W" --project "$P" load --plan - --env "$ENV_NAME" --allow-origin "$ORIGIN" \
+    --stages 2:5s,4:5s --concurrency 4 --interval 1s --threshold 'p95<500,errorRate<1%'
+```
+
+The example previews at most 30 HTTP requests, or 15 complete two-step flows if all finish successfully. A passing threshold alone does not establish success. For example, `reason=dropped` means the generator missed scheduled requests even if every response passed. Check concurrency, latency and local load before attributing the result to the server.
+
+1. Check the local build and target first. Replace `--plan -` with a saved ID for one request, or use `--plan FILE`. Preview sends zero. Inspect `plan.steps`, `origin`, `requiresPost`, dynamic inputs and `maxRequests` including warmup. Recheck files and environment before executing. CLI load can read project-local values. Use approved `--env-file` inputs. Never put secrets in argv or commit private data.
+2. Use a small functional check if authorized. For load, obtain a specific non-production target and acceptable rate, duration and concurrency. GET may have effects too. Only use `--allow-post` when repeated writes, data isolation and cleanup are explicitly approved. Use `--confirm-test` only for the approved load run. A static Mock verifies the runner only.
+3. Stages specify HTTP RPS across all steps, up to 100/s and 60 seconds total. Alternatively use `--vus 4 --duration 10` for four concurrent iterations under the global cap. `--data` cycles CSV/JSON rows per iteration. `--cookies` enables a fresh same-origin jar for each iteration. A failed step ends its iteration. HTTP 429 or ten consecutive errors stop the run. Never retry automatically.
+4. For live output add `--format ndjson`. Read progress as provisional and use the final summary’s `data` for analysis. Inspect `state`, `reason`, `thresholds`, `stages`, `intervals`, `steps`, `flows`, `statusCodes`, `errors`, `dropped`, `aborted` and the exit code (4 for a failed run). An explicit error budget can tolerate failures. Check individual business assertions. Do not average percentiles. Compare equivalent loads and separate client saturation from backend limits.
+5. For MCP the operator fixes `--allow-load ID` or `--allow-load-plan FILE` plus origin and limits at launch. Use `load_plan`, check scope, call `load_start` with its `planId` once within five minutes of launch, then `load_status` or `load_stop`. Never restart a session to sidestep a limit.
+
 ## Local Mock
 
 1. Resolve the requested scope to HTTP Operation IDs, a collection ID or the whole project. Use one read per scope. Existing mocks appear in `skipped`. Add `--replace` to the read only when reviewing or replacing existing mocks. Orbit Books already has saved mocks.

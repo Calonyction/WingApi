@@ -1,6 +1,6 @@
 # CLI command reference
 
-[简体中文](cli.zh-CN.md) · [CLI setup](manual/en/cli.md) · [Exit codes](manual/en/output.md)
+[简体中文](cli.zh-CN.md) · [CLI setup](manual/en/cli.md) · [Exit codes](manual/en/output.md) · [WingApi Skill](manual/en/skill.md) · [Reuse a test plan](manual/en/load.md)
 
 Use `wingapi [--project DIR] COMMAND`. Point `DIR` at the directory containing `wingapi.yaml`, or omit `--project` inside that directory. Replace uppercase arguments with your own values. Use `-` where supported to read standard input. Multiline examples use a POSIX shell.
 

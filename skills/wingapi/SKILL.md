@@ -1,6 +1,6 @@
 ---
 name: wingapi
-description: Run or design API regression tests with the WingApi CLI (Wapi, wingapi.yaml). Use for code-change impact analysis tied to WingApi cases, request previews, single or batch runs, failure diagnosis, saving reusable cases, generating fictional Mock responses and configuring local mocks in bulk. 适用于使用 WingApi 做接口测试、按代码变更回归、排查断言失败、保存测试用例、自动生成 Mock 返回数据和批量配置本地 Mock。
+description: Run or design API regression tests with the WingApi CLI (Wapi, wingapi.yaml). Use for code-change impact analysis tied to WingApi cases, request previews, data-driven batches, staged load and performance tests, failure diagnosis, saving reusable cases, generating fictional Mock responses and configuring local mocks in bulk. 适用于使用 WingApi 做接口测试、按代码变更回归、批量自动化测试、性能压测、阶梯加压、排查断言失败、保存测试用例、自动生成 Mock 返回数据和批量配置本地 Mock。
 ---
 
 # WingApi API testing
@@ -10,7 +10,7 @@ Use the user's language. Keep test design in the agent and execute HTTP requests
 ## Locate the project and choose coverage
 
 - Find the relevant `wingapi.yaml` and the service source if available. Match the project ID, service and routes before sending. The business repo and WingApi project may be separate.
-- Use `wingapi` on PATH, the installed CLI (macOS `/Applications/WingApi.app/Contents/MacOS/wingapi-cli`, Windows `wingapi.exe`), or a trusted WingApi build under `target/{debug,release}/wingapi`. In shell examples, set `W` to the executable and `P` to the directory containing the manifest. Use `"$W" ai help` for local syntax.
+- Use `wingapi` on PATH, the installed CLI (macOS `/Applications/WingApi.app/Contents/MacOS/wingapi-cli`, Windows `wingapi.exe`), or a trusted WingApi build under `target/{debug,release}/wingapi`. In shell examples, set `W` to the executable and `P` to the directory containing the manifest. Check the resolved path with `command -v wingapi` or `Get-Command wingapi`. Use `"$W" ai help` for local syntax. An installed app, a shell command and an MCP server can point to different builds.
 - For change-based regression, inspect the requested diff including relevant working-tree changes. Trace changed conditions through callers to routes and side effects. Match method and normalized path, then check `operationRef`. Use the contract or business rule to derive independent expected results, especially at boundaries. Flag conflicts with the implementation. Include a control case and relevant negative paths.
 - Start with small, read-only queries. Use `nextOffset` as the next `offset` until null when completeness matters.
 
@@ -41,8 +41,16 @@ The examples use Orbit Books. Substitute verified IDs. Set `ENV_NAME` to the int
 
 - Preview sends nothing. Inspect `ready`, `reason`, `missingVariables`, method and target. Read-only preview can show `canSend:false`. Check the actual overrides with `ai run_plan` when needed. A deferred plan leaves checks to execution.
 - Scope sends to the requested environment and actions. Use isolated test data for writes. Respect project limits for production, scripts, uploads, load, setup and cleanup. Keep secrets out of argv, reports and shared files. Use approved local inputs, e.g. `--env-file` with a protected JSON string map. AI mode does not inherit the desktop cookie session or private vault. Preserve existing permission boundaries on denial.
-- For [input overrides, linked steps, batches, Mock and case persistence](references/workflows.md), read the relevant section. For regression, enumerate explicit Case IDs. **Batch by collection selects Operations including writes and excludes Cases.**
+- For [input overrides, linked steps, batches, Mock and case persistence](references/workflows.md), read the relevant section. For regression, enumerate explicit Case IDs. A collection defaults to Operations including writes. On builds supporting the selector, add `"kind":"Case"` to restrict it to cases. Inspect the methods even for cases.
 - Capture stdout, stderr and exit status even on failure. Use JSON for diagnosis. Do not replay a mutation to obtain another report. If transport failed or the remote outcome is unknown, check the business key or trace before deciding on any authorized retry.
+
+## Reuse a functional plan
+
+For a shared flow, use ordered `requests` with one saved `id` per step. Follow [Reuse a test plan](references/workflows.md#reuse-a-test-plan). Preview with `ai run_batch_plan --plan FILE`, execute only authorized regression with `ai batch --plan FILE`, and preview performance separately with `load --plan FILE`. Keep authorizations and data outside the shared file. If the CLI lacks these flags, report the missing feature before attempting a load run.
+
+## Performance tests
+
+Read [Load testing](references/workflows.md#load-testing) and check `"$W" load help` first. Match the allowed origin, IDs, methods and traffic budget. Preview with no sends. Regular regression permission does not authorize repeated traffic. Use one native staged run for an approved ramp. Keep scheduling, limits and thresholds in WingApi. Never use parallel CLI processes to multiply the budget. Check achieved load, errors, drops, incomplete flows and tail latency before drawing conclusions. Explain uncertainty and use only authorized monitoring evidence.
 
 ## Decide what passed
 

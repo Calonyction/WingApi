@@ -51,6 +51,7 @@ pub(super) struct Preferences {
     accent: Accent,
     language: Language,
     pub auto_save: bool,
+    pub check_updates: bool,
     pub timeout_ms: u64,
     fonts: fonts::Fonts,
     pub vertical: bool,
@@ -67,6 +68,7 @@ impl Default for Preferences {
             accent: Accent::default(),
             language: Language::default(),
             auto_save: true,
+            check_updates: true,
             timeout_ms: 0,
             fonts: Default::default(),
             trace: true,
@@ -237,11 +239,11 @@ impl Page {
             Self::Keys => &["快捷键", "搜索操作或快捷键"],
             Self::Scripts => &["脚本", "脚本依赖", "依赖管理", "JS", "npm", "CommonJS", "UMD"],
             Self::Extensions => &["扩展"],
-            Self::Ai => &["AI 接入", "安装 CLI", "命令行", "安装 MCP 到 Codex", "手动配置", "检测连接", "应用授权"],
+            Self::Ai => &["AI 接入", "安装 CLI", "命令行", "WingApi Skill", "安装到 Claude Code", "安装 MCP 到 Codex", "手动配置", "检测连接", "应用授权"],
             Self::Certificates => &["证书", "证书管理", "CA 证书", "客户端证书", "客户端私钥", "TLS", "mTLS", "P12", "PFX"],
             Self::Proxy => &["代理", "系统代理", "自定义代理", "绕过代理", "代理认证", "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "环境变量", "直连"],
             Self::Cookies => &["Cookie", "Cookie 管理", "自动保存并回传同源 Cookie", "清空 Cookie"],
-            Self::About => &["关于", "WingApi", "版本", "项目目录", "设置目录"],
+            Self::About => &["关于", "WingApi", "版本", "检查更新", "启动时自动检查更新", "项目目录", "设置目录"],
         };
         terms
             .iter()
@@ -374,7 +376,7 @@ fn appearance(ui: &mut Ui<'_>, prefs: &mut Preferences, preview: &mut fonts::Pre
     prefs.fonts.show(ui, preview);
 }
 
-fn about(ui: &mut Ui<'_>, dir: &Path, project: &Path) {
+fn about(ui: &mut Ui<'_>, desk: &mut Desk) {
     let arch = match std::env::consts::ARCH {
         "aarch64" => "arm64",
         other => other,
@@ -408,6 +410,14 @@ fn about(ui: &mut Ui<'_>, dir: &Path, project: &Path) {
             ui.text(&version).muted();
         });
     });
+    group(ui, "", |ui| {
+        row(ui, "启动时自动检查更新", "", |ui| {
+            ui.switch(&mut desk.preferences.check_updates, "").aria_label(tr("启动时自动检查更新"));
+        });
+        line(ui);
+        desk.updates.settings(ui);
+    });
+    let (dir, project) = (&desk.dir, &desk.ws.root);
     group(ui, "本机数据", |ui| {
         for (i, (label, path)) in [("设置目录", dir), ("项目目录", project)]
             .into_iter()
@@ -574,7 +584,7 @@ impl Desk {
         }
     }
     pub(super) fn open_settings(&mut self, ui: &mut Ui<'_>) {
-        self.extensions.close_load();
+        self.testing = None;
         if let Some(panel) = &mut self.protocols {
             panel.stop();
         }
@@ -711,7 +721,7 @@ impl Desk {
                                     Page::Proxy => panel.proxy.get_or_insert_with(|| Box::new(
                                         proxy_settings::Editor::open(&self.ctx, String::new())
                                     )).show(ui, self),
-                                    Page::About => about(ui, &self.dir, &self.ws.root),
+                                    Page::About => about(ui, self),
                                     Page::Keys => unreachable!(),
                                 });
                         });

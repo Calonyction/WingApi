@@ -77,7 +77,7 @@ impl Jar {
             .unwrap()
             .retain(|c| c.origin != origin || c.path != path || c.name != name)
     }
-    pub(crate) fn header(&self, url: &Url) -> Option<String> {
+    pub fn header(&self, url: &Url) -> Option<String> {
         let mut all = self.0.lock().unwrap();
         all.retain(Cookie::active);
         let origin = url.origin().ascii_serialization();
@@ -94,7 +94,7 @@ impl Jar {
                 .join("; "),
         )
     }
-    pub(crate) fn receive(&self, response: &reqwest::Response) {
+    pub fn receive(&self, response: &reqwest::Response) {
         for raw in response.headers().get_all(SET_COOKIE) {
             if let Ok(s) = raw.to_str() {
                 self.store(response.url(), s);

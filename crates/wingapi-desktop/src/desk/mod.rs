@@ -10,6 +10,7 @@ mod dialogs;
 mod docs;
 mod editor;
 mod extensions;
+mod testing;
 mod imports;
 mod tools;
 mod forms;
@@ -30,6 +31,7 @@ mod steps;
 #[cfg(test)]
 mod tests;
 mod trace;
+mod updates;
 mod variables;
 use super::{App, Key, Session, Shortcut, Studio, Ui, panels, theme::*};
 use cpui::{Appearance, FileDialog, IconName as I, Waker};
@@ -112,7 +114,7 @@ impl App for Desktop {
                 || s.variables.as_ref().is_some_and(|v| v.dirty)
                 || s.git.conflict_edited()
                 || s.library.dirty()
-                || s.pages.iter().any(|p| p.dirty || p.doc_dirty() || p.job.is_some())
+                || s.pages.iter().any(|p| p.has_edits() || p.job.is_some())
         });
         !self.quit
     }
@@ -151,7 +153,10 @@ impl App for Desktop {
         match &mut self.desk {
             Ok(d) => {
                 ui.key("personal", |ui| d.render(ui));
-                self.laboratory = std::mem::take(&mut d.lab)
+                self.laboratory = std::mem::take(&mut d.lab);
+                if d.updates.poll(ui, d.preferences.check_updates) {
+                    self.install_update(ui);
+                }
             }
             Err(err) => {
                 if let Some(panel) = &mut self.recovery {
@@ -227,9 +232,11 @@ struct Page {
     error: String,
     doc: Option<Box<docs::Editor>>,
     panel: usize,
+    mock_draft: Option<Box<mock::Draft>>,
     after: bool,
     output: usize,
     body_mode: usize,
+    editing_relative_path: bool,
     paths_open: bool,
     checks_open: bool,
     rule_json: bool,
@@ -249,6 +256,9 @@ struct Page {
     step_open: [Option<usize>; 2],
 }
 impl Page {
+    fn has_edits(&self) -> bool {
+        self.dirty || self.doc_dirty() || self.mock_dirty()
+    }
     fn deferred(item: Item) -> Self {
         let mut p = Self::new(item);
         p.deferred = true;
@@ -263,6 +273,7 @@ impl Page {
             0
         };
         Self {
+            editing_relative_path: false,
             paths_open: !item.request.params.is_empty(),
             checks_open: false,
             rule_json: false,
@@ -277,6 +288,7 @@ impl Page {
             error: String::new(),
             doc: None,
             panel,
+            mock_draft: None,
             after: false,
             output: 0,
             body_mode: 0,
@@ -490,6 +502,9 @@ struct Desk {
     library: docs::Library,
     documentation: docs::Panel,
     extensions: extensions::Extensions,
+    testing: Option<Box<testing::Panel>>,
+    mock: Option<Box<mock::Panel>>,
+    local_mock: bool,
     sessions: tools::Sessions,
     tool: Option<Box<tools::Dialog>>,
     pages: Vec<Page>,
@@ -514,6 +529,7 @@ struct Desk {
     certs: Option<Box<certs::Manager>>,
     ssl_curl: Option<Box<certs::SslCurl>>,
     preferences: Preferences,
+    updates: updates::Updates,
     preferences_dirty: bool,
     message: String,
     lab: bool,
@@ -624,6 +640,9 @@ impl Desk {
             library: Default::default(),
             documentation: Default::default(),
             extensions: Default::default(),
+            testing: None,
+            mock: None,
+            local_mock: false,
             tool: None,
             pages,
             active,
@@ -645,6 +664,7 @@ impl Desk {
             reveal: false,
             side: true,
             preferences,
+            updates: Default::default(),
             certs: None,
             ssl_curl: None,
             preferences_dirty: false,
@@ -864,6 +884,7 @@ impl Desk {
         }
     }
     fn go(&mut self, i: usize) {
+        self.testing = None;
         self.extensions.leave_capture();
         self.git.close_filter();
         self.git.focus = shortcuts::Scope::Request;
@@ -896,8 +917,7 @@ impl Desk {
         p.dirty = dirty;
         if self.pages.len() == 1
             && !self.state.pins.contains(&self.current().item.id)
-            && !self.current().dirty
-            && !self.current().doc_dirty()
+            && !self.current().has_edits()
             && self.current().item.request.path.is_empty()
             && self.current().job.is_none()
         {
@@ -914,7 +934,9 @@ impl Desk {
         }
         self.flush_saves(Some(i));
         let p = &self.pages[i];
-        let prompt = if p.doc_dirty() {
+        let prompt = if p.mock_dirty() {
+            tr("Mock 尚未保存，仍要关闭标签吗？")
+        } else if p.doc_dirty() {
             tr("文档尚未保存，仍要关闭标签吗？")
         } else if self.preferences.auto_save && p.dirty && p.schedule == Schedule::Failed {
             tr("自动保存失败，仍要关闭标签吗？")
@@ -930,7 +952,7 @@ impl Desk {
                 Others => i != at,
                 Left => i < at,
                 Right => i > at,
-                Saved => !p.dirty && !p.doc_dirty(),
+                Saved => !p.has_edits(),
                 All => true,
             };
             (matches && !self.state.pins.contains(&p.item.id)).then_some(i)
@@ -944,7 +966,7 @@ impl Desk {
             if self.pages[i].dirty {
                 self.flush_saves(Some(i));
             }
-            if self.pages[i].dirty || self.pages[i].doc_dirty() {
+            if self.pages[i].has_edits() {
                 unsaved += 1;
             }
         }
@@ -1019,10 +1041,16 @@ impl Desk {
         Ok(())
     }
     fn plan(&self) -> Result<Plan> {
+        if self.local_mock {
+            return self.mock_plan();
+        }
         let doc = self.current().edits()?;
         prepare(&self.ws.manifest, &doc, &self.ctx)
     }
     fn start_request(&mut self, mut plan: Plan, wake: Waker, out: Option<PathBuf>) -> Result<()> {
+        if self.local_mock {
+            return Err(tr("环境已切换，请重新发送").into());
+        }
         self.sessions.attach(
             &self.ctx.environment,
             &mut plan,
@@ -1051,6 +1079,10 @@ impl Desk {
             if self.ws.find(&active.operation_ref)?.deleted {
                 return Err(tr("绑定接口已移入回收站").into());
             }
+        }
+        if self.local_mock {
+            let plan = self.mock_plan()?;
+            return self.page().start(plan, ui.waker(), out);
         }
         if self.vault.unavailable {
             return Err(tr("本地变量不可用，请检查本地文件和钥匙串后重新打开项目").into());

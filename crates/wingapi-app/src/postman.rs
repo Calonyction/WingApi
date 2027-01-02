@@ -1,5 +1,6 @@
 //! Postman 集合按原始顺序串行执行。运行期间只保留当前响应、变量和汇总。
 mod data;
+pub(crate) use data::read_rows;
 pub mod packages;
 pub mod vault;
 use crate::{
@@ -73,6 +74,14 @@ pub(crate) fn generate(key: &str) -> Option<String> {
         "$randomPassword" => hex[..20].into(),
         _ => return None,
     })
+}
+
+/// 读取显式指定的批量测试数据，保持现有 CSV / JSON 行校验规则。
+pub fn batch_data(path: &std::path::Path) -> Result<Value> {
+    let rows = read_rows(path, 2000)?;
+    Ok(Value::Array(rows.into_iter().map(|row| {
+        Value::Object(row.into_iter().map(|(k, v)| (k, Value::String(v))).collect())
+    }).collect()))
 }
 
 pub struct Suite {

@@ -147,6 +147,74 @@ pub(super) fn request(it: &Item) -> Value {
     data
 }
 
+// 示例只提取字段名和类型，不把原始值、请求头或脚本带入生成提示。
+fn example_shape(value: &Value, depth: usize) -> Value {
+    if depth >= 12 {
+        return json!({"truncated":true});
+    }
+    match value {
+        Value::Object(obj) => {
+            let fields: serde_json::Map<_, _> = obj
+                .iter()
+                .take(128)
+                .map(|(k, v)| (k.clone(), example_shape(v, depth + 1)))
+                .collect();
+            json!({"type":"object","properties":fields})
+        }
+        Value::Array(a) => {
+            json!({"type":"array","items":a.first().map(|v| example_shape(v, depth + 1))})
+        }
+        Value::Number(n) if n.is_i64() || n.is_u64() => json!({"type":"integer"}),
+        Value::Number(_) => json!({"type":"number"}),
+        Value::Bool(_) => json!({"type":"boolean"}),
+        Value::String(_) => json!({"type":"string"}),
+        Value::Null => json!({"type":"null"}),
+    }
+}
+
+/// 仅提供生成静态响应所需的结构，优先使用接口声明的成功响应。
+pub fn mock_context(it: &Item) -> Value {
+    let mut out = summary(it, it);
+    let status = |r: &Value| {
+        r["status"]
+            .as_u64()
+            .or_else(|| r["status"].as_str()?.parse().ok())
+            .unwrap_or(200)
+    };
+    let selected = it
+        .responses
+        .iter()
+        .filter(|r| r["mock"] != true)
+        .min_by_key(|r| !(200..300).contains(&status(r)))
+        .or_else(|| it.responses.first());
+    let mut code = 200;
+    let mut schema = Value::Null;
+    if let Some(r) = selected {
+        code = status(r);
+        let json = &r["content"]["application/json"];
+        if let Some(spec) = [r.get("jsonSchema"), r.get("schema"), json.get("schema")]
+            .into_iter()
+            .flatten()
+            .find(|v| v.is_object())
+        {
+            schema = shape(spec, 0);
+        } else if let Some(body) = r
+            .get("body")
+            .or_else(|| r.get("example"))
+            .or_else(|| r["examples"][0].get("body"))
+            .or_else(|| json.get("example"))
+        {
+            let parsed = body
+                .as_str()
+                .and_then(|s| serde_json::from_str::<Value>(s).ok());
+            schema = example_shape(parsed.as_ref().unwrap_or(body), 0);
+        }
+    }
+    out["status"] = json!(code);
+    out["schema"] = schema;
+    out
+}
+
 pub(super) fn detail(ws: &Workspace, it: &Item) -> Value {
     let mut out = request(it);
     let parent;

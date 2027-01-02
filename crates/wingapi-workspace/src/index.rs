@@ -124,10 +124,16 @@ impl Workspace {
         Ok(())
     }
     pub fn read_item(&self, key: &str) -> Result<Item> {
-        let item = self.find(key)?;
+        self.read_entry(self.find(key)?).map(std::borrow::Cow::into_owned)
+    }
+    /// 批量遍历目录时按位置读取，避免逐条查找 ID 和复制已加载的正文。
+    pub fn read_item_at(&self, index: usize) -> Result<std::borrow::Cow<'_, Item>> {
+        self.read_entry(self.items.get(index).ok_or("请求不在项目中")?)
+    }
+    fn read_entry<'a>(&'a self, item: &'a Item) -> Result<std::borrow::Cow<'a, Item>> {
         let (file, raw) = self.saved.get(&item.id).ok_or("请求不在项目中")?;
         if !raw.is_empty() {
-            return Ok(item.clone());
+            return Ok(std::borrow::Cow::Borrowed(item));
         }
         let mut d: Item = decode(file, &self.lazy_text(&item.id, file)?)?;
         if d.id != item.id
@@ -143,7 +149,7 @@ impl Workspace {
         if d.name.is_empty() {
             d.name = d.id.clone()
         }
-        Ok(d)
+        Ok(std::borrow::Cow::Owned(d))
     }
     pub fn resolve_saved(&self, key: &str) -> Result<Item> {
         self.resolve(&self.read_item(key)?)

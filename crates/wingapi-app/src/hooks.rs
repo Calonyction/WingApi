@@ -99,6 +99,10 @@ pub struct Report {
     writes: BTreeMap<(String, String), (Option<String>, Option<String>)>,
 }
 impl Report {
+    pub fn unexpected_http_status(&self, status: u16) -> bool {
+        status >= 400 && !self.expected_status
+    }
+
     pub fn commit(&mut self, local: &mut LocalValues, m: &Manifest) -> Result<bool> {
         for ((scope, name), (prev, _)) in &self.writes {
             if scope

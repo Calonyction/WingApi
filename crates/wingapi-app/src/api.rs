@@ -67,7 +67,7 @@ impl Context {
     }
 }
 pub struct Plan {
-    run: Option<Box<Run>>,
+    pub(crate) run: Option<Box<Run>>,
     login: session::Session,
     uses_vault: bool,
     inherit_auth: bool,
@@ -906,7 +906,7 @@ fn parse_body(res: &Response, checks: &[Value], run: Option<&Run>) -> Option<Val
     None
 }
 
-fn check_values(res: &Response, checks: &[Value], json: Option<&Value>) -> Vec<String> {
+pub(crate) fn check_values(res: &Response, checks: &[Value], json: Option<&Value>) -> Vec<String> {
     let mut errors = vec![];
     for (i, rule) in checks.iter().enumerate() {
         let key = rule["target"].as_str().unwrap_or("");

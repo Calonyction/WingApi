@@ -49,9 +49,11 @@ WingApi 是用 **Rust** 和 **CPUI** 构建的开源 API 客户端。一份本�
 
 ### 桌面端
 
-1. 打开项目文件夹 `examples/orbit-books`，选择 **Development** 环境，再打开 **Books → List books**。
-2. 在 **扩展** 中启用并打开 **本地 Mock**。将端口设为 `8787`，点击 **启动 Mock**。
-3. 返回工作区，点击 **发送**。响应应为 HTTP `200`，首条记录的书名为 `The Quiet Orbit`。
+1. 打开项目文件夹 `examples/orbit-books`，选择 **Books → List books**。
+2. 点击底部状态栏的 **Mock**，再点击 **启动 Mock**。项目里已保存的 Mock 接口共用一个本地端口。
+3. 点击右上角 **×** 关闭面板，在环境菜单选择 **本地 Mock**，再点击 **发送**。响应应为 HTTP `200`，首条记录的书名为 `The Quiet Orbit`。
+
+在接口的 **Mock** 标签页编辑响应，点击 **保存 Mock** 后，运行中的服务会自动更新。切回原环境即可发送真实请求。
 
 从源码运行桌面端时，点击侧栏的 **+（新建或导入）**，选择调试协议。
 
@@ -252,7 +254,7 @@ WingApi 文档编辑器支持多标签页和自动保存。若文件在外部发
 | 按固定 RPS 发起请求 | ✅ | — | — |
 | 性能测试报告 | ✅ | ✅ | ✅ |
 
-**WingApi** 可从桌面端、CLI 或 MCP 启动本地 Mock，支持自定义路径参数、状态码和延迟。通过 CLI 和 WingApi Skill 可以[自动生成虚构响应并批量配置 Mock](docs/manual/zh/mock.md)。压测支持预热、超时和固定并发数，报告包含吞吐量、错误统计和 P50、P90、P95、P99 延迟。
+**WingApi** 可从桌面端、CLI 或 MCP 启动本地 Mock，支持自定义路径参数、状态码和延迟。通过 CLI 和 WingApi Skill 可以[自动生成虚构响应并批量配置 Mock](docs/manual/zh/mock.md)。工作区的[自动化测试](docs/manual/zh/load.md)可复用同一组步骤做功能测试和性能测试，支持固定 RPS、固定并发和阶梯加压。报告包含吞吐量、错误统计和 P50、P90、P95、P99 延迟。
 
 ## 项目工作流
 

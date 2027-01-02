@@ -29,14 +29,15 @@ fn main() -> ExitCode {
                     _ => 2,
                 });
             }
-            if value["state"] == "failed" {
-                return ExitCode::from(4);
-            }
-            if value["assertions"]["failed"]
-                .as_u64()
-                .is_some_and(|n| n > 0)
+            if value.get("total").is_none()
+                && value["assertions"]["failed"]
+                    .as_u64()
+                    .is_some_and(|n| n > 0)
             {
                 return ExitCode::from(5);
+            }
+            if value["state"] == "failed" {
+                return ExitCode::from(4);
             }
             if value["failures"].as_array().is_some_and(|a| !a.is_empty()) {
                 ExitCode::from(2)

@@ -97,6 +97,23 @@ fn csv(input: &mut impl BufRead, each: &mut impl FnMut(Vars) -> Result<()>) -> R
     }
     Ok(())
 }
+// 自动化和压测复用相同的行校验，限制展开后的数据占用。
+pub(crate) fn read_rows(path: &Path, limit: usize) -> Result<Vec<Vars>> {
+    let mut rows = Vec::new();
+    let mut bytes = 0;
+    iterations(Some(path), |_, count, row| {
+        bytes += row
+            .iter()
+            .map(|(k, v)| k.len() + v.len() + 96)
+            .sum::<usize>();
+        if count > limit || bytes > 16 * 1024 * 1024 {
+            return Err(format!("测试数据超过 {limit} 行或 16 MiB 内存预算"));
+        }
+        rows.push(row);
+        Ok(())
+    })?;
+    Ok(rows)
+}
 pub(super) fn iterations(
     path: Option<&Path>,
     mut run: impl FnMut(usize, usize, Vars) -> Result<()>,

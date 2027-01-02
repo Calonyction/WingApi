@@ -49,9 +49,11 @@ Use either the desktop app or the CLI to send `GET /v1/books` to a local mock se
 
 ### Desktop app
 
-1. Open `examples/orbit-books` as a project. Select the **Development** environment, then **Books → List books**.
-2. In **Extensions**, enable and open **Local Mock**. Set the port to `8787` and select **Start Mock**.
-3. Return to the workspace and select **Send**. Expect HTTP `200` and `The Quiet Orbit` as the first title in the response.
+1. Open `examples/orbit-books` and choose **Books → List books**.
+2. Click **Mock** in the status bar and select **Start Mock**. All saved mock responses in this project share one local port.
+3. Close the panel with **×**, choose **Local Mock** in the environment menu, then click **Send**. Expect HTTP `200` and `The Quiet Orbit` as the first title.
+
+Edit a response in the request’s **Mock** tab and click **Save Mock**. The running server picks up saved changes automatically. Switch back to your usual environment to send real requests.
 
 In the desktop source build, click **+ (New or import)** in the sidebar and choose a protocol.
 
@@ -252,7 +254,7 @@ WingApi’s documentation editor supports tabs and autosave. If another program 
 | Fixed request rate in RPS | ✅ | — | — |
 | Load test reports | ✅ | ✅ | ✅ |
 
-**WingApi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. The CLI and WingApi skill can [generate fictional responses and configure mocks in bulk](docs/manual/en/mock.md). Load tests support warm-up, timeouts and fixed concurrency. Reports include throughput, errors and P50, P90, P95 and P99 latency.
+**WingApi** can start a local mock server from the desktop app, CLI or MCP. Configure path parameters, status codes and delays. The CLI and WingApi skill can [generate fictional responses and configure mocks in bulk](docs/manual/en/mock.md). [Automated tests](docs/manual/en/load.md) in the workspace share steps across functional and load testing. Load modes include fixed RPS, fixed concurrency and staged rates. Reports include throughput, errors and P50, P90, P95 and P99 latency.
 
 ## Project workflow
 

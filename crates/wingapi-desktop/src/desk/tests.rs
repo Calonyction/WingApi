@@ -563,89 +563,196 @@ fn curl_json_body_highlights_and_direct_send() {
     assert!(w.app.current().sent);
 }
 #[test]
-fn local_mock_extension_is_lazy_and_releases_the_port() {
-    use std::net::{TcpListener, TcpStream};
-    let mut w = Window::desktop();
-    let visible = |w: &Window, name: &str| {
-        w.ctx
-            .accessibility()
-            .nodes
-            .iter()
-            .any(|(_, n)| n.label() == Some(name))
-    };
-    w.app.page().item.request.path = "{{baseUrl}}/shelves".into();
-    w.app.page().res = Some(Response {
-        status: 201,
-        body: r#"{"id":42}"#.into(),
-        ..Default::default()
-    });
+fn local_mock_orbit_books_from_index_without_environment() {
+    let mut w = Window::new(1400., 866., 1., true);
+    let dir = w.app.dir.clone();
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/orbit-books");
+    let ws = Workspace::open_indexed(&root, &dir).unwrap();
+    w.app = Desk::load(ws, dir);
+    w.app.open(w.app.ws.resolve_saved("list_books").unwrap(), false);
+    w.app.message = "Orbit Books API".into();
     w.ready();
-    assert!(!w.app.preferences.extensions.mock);
-    assert!(w.app.extensions.mock.is_none());
-    assert!(!visible(&w, "存为 Mock"));
-    w.click_label("扩展");
+    w.click_label("Mock");
+    w.wait_for(|w| w.app.mock.as_ref().is_some_and(|p| p.route_count() == 64));
+    assert_eq!(w.app.mock.as_ref().unwrap().route_count(), 64);
     w.ready();
-    w.click_label("启用本地 Mock");
+    w.click_label("Mock 端口");
+    w.key(Key::SelectAll);
+    w.ctx.input.text = "0".into();
     w.ready();
-    assert!(Preferences::load(&w.app.dir).extensions.mock);
-    assert!(w.app.extensions.mock.is_none());
-    w.shot("mock-extension-settings");
-    w.click_label("打开本地 Mock");
-    w.ready();
-    assert!(w.app.extensions.open);
-    assert!(!w.app.extensions.active());
-    w.center("启动 Mock");
-    w.click_label("保存到请求");
-    w.ready();
-    let saved = w.app.current().item.responses.clone();
-    assert_eq!(saved[0]["mock"], true);
-    assert!(!w.app.extensions.active());
-
     w.click_label("启动 Mock");
     w.ready();
-    assert!(w.app.extensions.active());
-    let url = w.app.extensions.mock.as_ref().unwrap().url().unwrap();
-    let addr: std::net::SocketAddr = url.strip_prefix("http://").unwrap().parse().unwrap();
-    assert!(addr.ip().is_loopback());
-    w.shot("mock-extension-running");
-    w.click_label("返回工作区");
+    w.shot("mock-project-orbit");
+    w.click_label("关闭");
     w.ready();
-    w.center("存为 Mock");
-    w.center("Mock 运行中");
-    w.click_label("扩展 · 已启用");
+    w.click_label("无环境");
     w.ready();
-    w.center("更新 Mock");
-    drop(TcpStream::connect(addr).unwrap());
-    w.click_label("管理扩展");
+    w.click_label("本地 Mock");
     w.ready();
-    w.click_label("启用本地 Mock");
+    w.click_label("接口 Mock");
     w.ready();
-    assert!(w.app.extensions.mock.is_none());
-    assert!(!w.app.extensions.open);
-    assert!(!Preferences::load(&w.app.dir).extensions.mock);
-    let _rebound = TcpListener::bind(addr).unwrap();
-    w.click_label("完成");
+    assert_eq!(w.app.current().panel, mock::TAB);
+    w.click_label("发送");
+    w.wait_for(|w| w.app.current().res.is_some());
+    let res = w.app.current().res.as_ref().unwrap();
+    assert_eq!(res.status, 200);
+    assert!(res.body.contains("The Quiet Orbit"));
     w.ready();
-    assert!(!visible(&w, "存为 Mock") && !visible(&w, "Mock 运行中"));
-    assert_eq!(w.app.current().item.responses, saved);
-    w.app.flush_saves(None);
-    let id = &w.app.current().item.id;
-    assert_eq!(w.app.ws.read_item(id).unwrap().responses, saved);
-    w.click_label("扩展");
+    w.shot("mock-editor-orbit");
+    w.app.open(w.app.ws.resolve_saved("get_books").unwrap(), false);
     w.ready();
-    w.click_label("启用本地 Mock");
-    w.ready();
-    w.click_label("打开本地 Mock");
-    w.ready();
-    w.center("启动 Mock");
-    w.center("移除 Mock");
-    assert!(!w.app.extensions.active());
+    assert!(w.app.plan().unwrap().http.path.ends_with("/v1/books/bk_103"));
+    w.click_label("发送");
+    w.wait_for(|w| w.app.current().res.is_some());
+    assert_eq!(w.app.current().res.as_ref().unwrap().status, 200);
+    assert!(w.app.ctx.environment.is_empty());
 }
 
 #[test]
-fn local_mock_capture_start_update_and_stop() {
+fn local_mock_is_builtin_and_releases_the_port_on_stop() {
+    use std::net::{TcpListener, TcpStream};
+    let mut w = Window::new(1060., 740., 1., true);
+    w.ready();
+    let m = &mut w.app.ws.manifest;
+    m.services[0].base_url = "{{baseUrl}}".into();
+    let service = m.services[0].id.clone();
+    m.environments.insert(
+        "Development".into(),
+        Vars::from([("baseUrl".into(), "http://127.0.0.1:8787".into())]),
+    );
+    w.app.ctx.environment = "Development".into();
+    let mut item = Item::new("List reading lists", "GET", "/v1/lists");
+    item.service = service;
+    item.responses.push(json!({"mock":true,"status":200,"body":{
+        "data":[{"id":"list_101","name":"Night sky"}],"nextCursor":null
+    }}));
+    w.app.ws.save(&item).unwrap();
+    let mut other = Item::new("Books", "GET", "https://example.invalid/v1/books");
+    other.service = item.service.clone();
+    other.responses.push(json!({"mock":true,"status":201,"body":{"books":[]}}));
+    w.app.ws.save(&other).unwrap();
+    w.app.open(item, false);
+    w.ready();
+    assert!(w.app.mock.is_none());
+    w.click_label("Mock");
+    w.ready();
+    assert!(!w.app.mock.as_ref().unwrap().active());
+    let close = w.center("关闭");
+    assert!(close.0 > w.center("启动 Mock").0 && close.1 < w.center("Mock 端口").1);
+    w.shot("mock-builtin");
+    w.click_label("Mock 端口");
+    w.key(Key::SelectAll);
+    w.ctx.input.text = "0".into();
+    w.ready();
+    w.click_label("启动 Mock");
+    w.ready();
+    let url = w.app.mock.as_ref().unwrap().url().unwrap().to_owned();
+    let addr: std::net::SocketAddr = url.strip_prefix("http://").unwrap().parse().unwrap();
+    assert!(addr.ip().is_loopback());
+    w.shot("mock-builtin-running");
+    w.click_label("复制地址");
+    assert_eq!(w.clipboard.as_deref(), Some(url.as_str()));
+    assert!(!w.app.local_mock);
+    w.click_label("搜索 Mock");
+    w.ctx.input.text = "books".into();
+    w.ready();
+    w.click_label("Books");
+    w.ready();
+    assert_eq!(w.app.current().item.id, other.id);
+    assert_eq!(w.app.current().panel, mock::TAB);
+    w.center("扩展");
+    assert!(!w.app.extensions.active());
+    drop(TcpStream::connect(addr).unwrap());
+    w.click_label("Development");
+    w.ready();
+    w.click_label("本地 Mock");
+    w.ready();
+    assert!(w.app.local_mock);
+    assert_eq!(w.app.plan().unwrap().http.path, format!("{url}/v1/books"));
+    w.click_label("发送");
+    w.wait_for(|w| w.app.current().job.is_none());
+    assert!(w.app.current().res.is_some(), "{} · {}", w.app.current().error, w.app.message);
+    assert_eq!(w.app.current().res.as_ref().unwrap().status, 201);
+    assert_eq!(w.app.current().item.request.path, other.request.path);
+    w.click_label("Mock 状态码");
+    w.key(Key::SelectAll);
+    w.ctx.input.text = "202".into();
+    w.ready();
+    w.click_label("保存 Mock");
+    w.ready();
+    w.wait_for(|w| w.app.saving.is_none());
+    w.ready();
+    assert_eq!(w.app.mock.as_ref().unwrap().url(), Some(url.as_str()));
+    w.click_label("发送");
+    w.wait_for(|w| w.app.current().job.is_none());
+    assert_eq!(w.app.current().res.as_ref().unwrap().status, 202);
+    w.shot("mock-endpoint");
+    w.click_label("Mock 运行中");
+    w.ready();
+    w.click_label("停止");
+    w.ready();
+    let _rebound = TcpListener::bind(addr).unwrap();
+    w.click_label("关闭");
+    w.ready();
+    assert!(w.app.mock.is_none());
+    assert!(w.app.plan().is_err());
+    w.click_label("Mock 已停止");
+    w.ready();
+    w.click_label("Development");
+    w.ready();
+    assert!(!w.app.local_mock);
+    assert_eq!(w.app.plan().unwrap().http.path, other.request.path);
+    assert!(!w.app.current().dirty);
+    let saved = w.app.ws.read_item(&other.id).unwrap();
+    assert_eq!(saved.responses[0]["status"], 202);
+}
+
+#[test]
+fn local_mock_case_uses_parent_response_and_local_port() {
+    let mut w = Window::new(760., 530., 1., true);
+    w.ready();
+    crate::language::Language::English.activate();
+    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let mut op = Item::new("List reading lists", "GET", "/v1/lists");
+    op.service = w.app.ws.manifest.services[0].id.clone();
+    w.app.ws.manifest.services[0].base_url = format!("http://127.0.0.1:{port}");
+    op.responses.push(json!({"mock":true,"status":200,"body":{"name":"Night sky"}}));
+    w.app.ws.save(&op).unwrap();
+    let case = w.app.ws.resolve(&op.as_case(false)).unwrap();
+    w.app.open(case, false);
+    w.ready();
+    w.click_label("Mock");
+    w.ready();
+    assert!(w.center("Start Mock").1 < 530.);
+    w.click_label("Start Mock");
+    w.ready();
+    assert_eq!(w.app.mock.as_ref().unwrap().url().unwrap(), format!("http://127.0.0.1:{port}"));
+    w.shot("mock-compact-en");
+    w.click_label("Close");
+    w.ready();
+    w.click_label("Send");
+    w.wait_for(|w| w.app.current().res.is_some());
+    let res = w.app.current().res.as_ref().unwrap();
+    assert_eq!(res.status, 200);
+    assert!(res.body.contains("Night sky"));
+    assert!(w.app.current().item.responses.is_empty());
+    w.app.open(op, false);
+    w.ready();
+    w.click_label("Mock active");
+    w.ready();
+    w.center("Stop");
+    w.click_label("Close");
+    w.ready();
+    w.click_label("Mock active");
+    w.ready();
+    w.click_label("Stop");
+    w.ready();
+    assert!(!w.app.mock.as_ref().unwrap().active());
+}
+
+#[test]
+fn local_mock_capture_edit_and_remove() {
     let mut w = Window::desktop();
-    w.app.preferences.extensions.mock = true;
     let p = w.app.page();
     p.item.request.path = "{{baseUrl}}/shelves/{id}?page=1".into();
     p.item
@@ -657,34 +764,49 @@ fn local_mock_capture_start_update_and_stop() {
         ..Default::default()
     });
     w.ready();
+    assert!(w.app.mock.is_none());
+    w.click_label("Mock");
+    w.ready();
+    w.center("启动 Mock");
+    assert!(!w.app.extensions.active());
+    w.click_label("关闭");
+    w.ready();
+    assert!(w.app.mock.is_none());
     w.click_label("存为 Mock");
     w.ready();
+    assert_eq!(w.app.current().panel, mock::TAB);
+    assert!(w.app.mock.is_none());
+    assert!(w.app.current().mock_dirty());
+    w.shortcut(Shortcut::command('s'));
+    w.ready();
+    w.wait_for(|w| w.app.saving.is_none());
     let item = &w.app.current().item;
-    assert!(w.app.current().dirty);
     assert_eq!(item.responses.len(), 2);
     assert!(!item.responses[1].to_string().contains("mock-private"));
     w.shot("mock-editor");
-    w.click_label("启动 Mock");
+    w.click_label("Mock 响应正文");
+    w.key(Key::SelectAll);
+    w.ctx.input.text = r#"{"data":123}"#.into();
     w.ready();
-    w.shot("mock-running");
-    w.click_label("复制地址");
+    w.click_label("格式化");
+    w.ready();
     w.click_label("Mock 状态码");
     w.key(Key::SelectAll);
     w.ctx.input.text = "403".into();
     w.tick(30);
-    w.click_label("更新 Mock");
+    w.click_label("保存 Mock");
     w.ready();
-    w.click_label("保存到请求");
-    w.ready();
+    w.wait_for(|w| w.app.saving.is_none());
     assert_eq!(w.app.current().item.responses.len(), 2);
     assert_eq!(w.app.current().item.responses[1]["status"], 403);
-    w.click_label("关闭");
+    assert_eq!(w.app.current().item.responses[1]["body"]["data"], 123);
+    w.click_label("移除 Mock");
     w.ready();
-    w.click_label("Mock 运行中");
+    w.wait_for(|w| w.app.saving.is_none());
+    assert_eq!(w.app.current().item.responses.len(), 1);
+    w.click_label("参数");
     w.ready();
-    w.click_label("停止");
-    w.ready();
-    w.center("启动 Mock");
+    assert_eq!(w.app.current().panel, 0);
     assert!(!w.app.current().sent);
     assert!(w.app.ctx.environment.is_empty());
 }
@@ -1235,6 +1357,12 @@ fn ai_settings_search_and_copy_project_config() {
     w.center("安装 MCP 到 Codex");
     w.center("检测连接");
     w.shot("settings-ai");
+    w.center("安装到 Codex");
+    w.center("安装到 Claude Code");
+    w.click_label("复制示例");
+    let prompt = w.clipboard.as_deref().unwrap();
+    assert!(prompt.contains(w.app.ws.root.to_str().unwrap()));
+    assert!(prompt.contains("ai capabilities_get") && !prompt.contains("desktop-grant"));
     w.click_label("手动配置");
     w.ready();
     w.click_label("复制 MCP 配置");
@@ -3250,7 +3378,7 @@ fn collection_docs_menu_exports_the_clicked_collection() {
     w.click_label("Back to workspace");
     w.ready();
     assert!(w.app.preferences == before);
-    assert!(!w.app.extensions.open);
+    assert!(w.app.testing.is_none());
 }
 
 #[test]
@@ -3316,19 +3444,14 @@ fn extensions_can_be_managed_and_reopened() {
     for name in ["Postman 导入", "Apifox 导入", "OAuth 2.0", "Cookie", "变量来源追踪"] {
         assert!(!extensions::matches_setting(name));
     }
-    for name in ["本地 Mock", "性能压测"] {
-        w.click_label(&format!("启用{name}"));
-        w.ready();
-    }
+    assert!(!extensions::matches_setting("本地 Mock"));
+    assert!(!extensions::matches_setting("性能压测"));
+    w.click_label("启用抓包");
+    w.ready();
     assert!(w.app.preferences == Preferences::load(&w.app.dir));
-    w.click_label("打开本地 Mock");
-    w.ready();
-    assert!(w.app.extensions.open);
-    w.click_label("管理扩展");
-    w.ready();
     w.click_label("恢复扩展默认值");
     w.ready();
-    assert!(!w.app.extensions.open);
+    assert!(w.app.testing.is_none());
     assert!(original == Preferences::load(&w.app.dir));
 }
 
@@ -4007,7 +4130,7 @@ fn settings_vertical_navigation_in_compact_window() {
     assert!(w.center("搜索操作或快捷键").0 > sx);
     w.click_label("扩展");
     w.ready();
-    assert!(w.center("启用本地 Mock").0 > ex);
+    assert!(w.center("启用抓包").0 > ex);
     assert!(w.center("完成").1 < 530.);
     w.shot("settings-compact");
 }
@@ -4479,14 +4602,14 @@ fn autosave_keeps_valid_json_and_bound_case() {
 fn certificate_preferences_migrate_from_extensions() {
     let dir = tempfile::tempdir().unwrap();
     for on in [false, true] {
-        let old = json!({"extensions":{"certs":on,"docs":on,"oauth":true,"trace":on,"apifox":false,"postman":false}});
+        let old = json!({"extensions":{"load":on,"mock":on,"certs":on,"docs":on,"oauth":true,"trace":on,"apifox":false,"postman":false}});
         atomic(&dir.path().join("preferences.json"), &old.to_string()).unwrap();
         let prefs = Preferences::load(dir.path());
         assert_eq!(prefs.certificates, on);
         let new = serde_json::to_value(prefs).unwrap();
         assert!(new["extensions"].get("certs").is_none());
         assert!(new["extensions"].get("docs").is_none());
-        assert_eq!(new["extensions"], json!({"mock":false,"load":false}));
+        assert_eq!(new["extensions"], json!({}));
         assert_eq!(new["trace"], on);
         assert_eq!(new["certificates"], on);
     }
@@ -4514,7 +4637,7 @@ fn certificate_settings_lifecycle() {
     w.ready();
     w.click_label("证书");
     settle(&mut w);
-    assert!(!w.app.extensions.open);
+    assert!(w.app.testing.is_none());
     w.shot("certificate-settings");
     w.click_label("添加证书…");
     w.ready();
@@ -4960,6 +5083,54 @@ fn sidebar_nested_folders_and_apifox_cases() {
 }
 
 #[test]
+fn address_shows_implicit_base_url_without_rewriting_the_request() {
+    let mut w = Window::new(1190., 762., 1., true);
+    w.ready();
+    let m = &mut w.app.ws.manifest;
+    m.services[0].base_url = "{{baseUrl}}".into();
+    let service = m.services[0].id.clone();
+    let base = "http://127.0.0.1:8787/";
+    m.environments.insert(
+        "Development".into(),
+        Vars::from([("baseUrl".into(), base.into())]),
+    );
+    w.app.ctx.environment = "Development".into();
+    let p = w.app.page();
+    p.item.service = service;
+    p.item.request.path = "/v1/lists".into();
+    w.ready();
+    w.shot("implicit-base-url");
+    w.hover_field("请求地址", 24.);
+    w.click_label("复制变量值");
+    assert_eq!(w.clipboard.as_deref(), Some(base));
+    w.shortcut(Shortcut::command('l'));
+    w.ready();
+    w.key(Key::Copy);
+    assert_eq!(w.clipboard.as_deref(), Some("{{baseUrl}}/v1/lists"));
+    assert!(!w.app.current().dirty);
+    assert_eq!(w.app.current().item.request.path, "/v1/lists");
+    w.key(Key::End);
+    w.ctx.input.text = "/123".into();
+    w.ready();
+    assert_eq!(w.app.current().item.request.path, "/v1/lists/123");
+    let plan = prepare(&w.app.ws.manifest, &w.app.current().item, &w.app.ctx).unwrap();
+    assert_eq!(plan.http.path, "http://127.0.0.1:8787/v1/lists/123");
+
+    w.key(Key::SelectAll);
+    for part in ["/", "books"] {
+        w.ctx.input.text = part.into();
+        w.tick(16);
+    }
+    assert_eq!(w.app.current().item.request.path, "/books");
+    w.key(Key::Tab);
+    w.ready();
+    w.shortcut(Shortcut::command('l'));
+    w.ready();
+    w.key(Key::Copy);
+    assert_eq!(w.clipboard.as_deref(), Some("{{baseUrl}}/books"));
+}
+
+#[test]
 fn variable_completion_url_search_and_undo() {
     let mut w = Window::desktop();
     let col = &mut w.app.ws.manifest.services[0];
@@ -4974,6 +5145,12 @@ fn variable_completion_url_search_and_undo() {
     w.ready();
     w.click_label("请求地址");
     w.key(Key::Home);
+    w.ctx.input.shift = true;
+    for _ in "{{baseUrl}}".chars() {
+        w.ctx.input.push_key(Key::Right);
+    }
+    w.tick(16);
+    w.ctx.input.shift = false;
     w.ctx.input.text = "{".into();
     w.tick(16);
     w.ctx.input.text = "{".into();
@@ -5477,14 +5654,19 @@ fn settings_search_about_and_escape() {
     w.click_label("关于");
     w.ready();
     w.shot("settings-about");
+    w.center("检查更新");
+    assert!(w.app.preferences.check_updates);
+    w.click_label("启动时自动检查更新");
+    w.ready();
+    assert!(!Preferences::load(&w.app.dir).check_updates);
     w.click_label("复制设置目录");
     assert_eq!(w.clipboard.as_deref(), w.app.dir.to_str());
     w.shortcut(Shortcut::command('f'));
     w.ready();
-    w.ctx.input.text = "Mock".into();
+    w.ctx.input.text = "抓包".into();
     w.tick(20);
     w.ready();
-    w.center("启用本地 Mock");
+    w.center("启用抓包");
     w.shot("settings-search");
     w.key(Key::Escape);
     w.ready();
@@ -5506,21 +5688,18 @@ fn settings_search_about_and_escape() {
 }
 
 #[test]
-fn load_extension_requires_preview_and_stops_on_exit() {
+fn workspace_load_requires_preview_and_stops_on_exit() {
     let mut routes = wingapi_app::mock::Router::default();
     routes.insert("GET", "/demo", 200, "text/plain", 0, vec![]).unwrap();
     let server = wingapi_app::mock::start(routes, 0).unwrap();
     let mut w = Window::desktop();
     w.app.page().item.request.path = format!("{}/demo", server.url());
     w.ready();
-    assert!(!w.app.preferences.extensions.load);
-    w.click_label("扩展");
+    w.click_label("更多");
     w.ready();
-    w.click_label("启用性能压测");
+    w.click_label("性能测试");
     w.ready();
-    assert!(Preferences::load(&w.app.dir).extensions.load);
-    w.click_label("打开性能压测");
-    w.ready();
+    assert!(w.app.testing.is_some());
     w.shot("load-settings");
     w.click_label("预览压测");
     w.ready();
@@ -5535,6 +5714,7 @@ fn load_extension_requires_preview_and_stops_on_exit() {
         assert!(start.elapsed() < Duration::from_secs(3));
         std::thread::sleep(Duration::from_millis(10));
     }
+    std::thread::sleep(Duration::from_millis(310));
     w.ready();
     w.shot("load-running");
     w.click_label("返回工作区");
@@ -6531,7 +6711,7 @@ fn capture_extension_opens_a_manual_draft_without_writing_the_project() {
     w.ready();
     w.click_label("启用抓包");
     w.ready();
-    assert!(!w.app.extensions.open);
+    assert!(w.app.testing.is_none());
     assert!(!w.app.preferences.extensions.capture);
 }
 
@@ -6907,4 +7087,65 @@ fn rapid_folder_toggle_keeps_one_target_and_stops_repainting() {
     assert_eq!(w.app.sidebar.matches, [0]);
     w.ctx.input.time = Some(w.time + Duration::from_millis(16));
     assert!(!w.ctx.frame(&mut w.target, &mut w.app).repaint);
+}
+
+#[test]
+fn workspace_testing_shares_explicit_steps_and_previews() {
+    let mut w = Window::desktop();
+    let mut routes = wingapi_app::mock::Router::default();
+    routes.insert("GET", "/orders", 200, "application/json", 0, b"{}".to_vec()).unwrap();
+    let server = wingapi_app::mock::start(routes, 0).unwrap();
+    let mut manifest = w.app.ws.manifest.clone();
+    let collection = Collection::new("订单服务");
+    let id = collection.id.clone();
+    manifest.services.push(collection);
+    w.app.ws.update(manifest).unwrap();
+    for (name, method, path) in [
+        ("查询订单列表","GET","/orders"),
+        ("查询订单详情","GET","/orders/{id}"),
+        ("查询物流信息","GET","/orders/{id}/shipping"),
+        ("创建订单","POST","/orders"),
+        ("取消订单","POST","/orders/{id}/cancel"),
+    ] {
+        let mut item = Item::new(name,method,&format!("{}{path}", server.url()));
+        item.service = id.clone();
+        w.app.ws.save(&item).unwrap();
+    }
+    w.ready();
+    w.click_label("更多 · 订单服务");
+    w.ready();
+    w.click_label("自动化测试");
+    w.ready();
+    w.click_label("查询订单列表");
+    w.ready();
+    w.shot("testing-functional");
+    w.click_label("复制 CLI 命令");
+    w.ready();
+    assert!(w.clipboard.as_deref().unwrap().contains("--max-runs 1 "));
+    w.click_label("性能测试");
+    w.ready();
+    w.click_label("阶梯加压");
+    w.ready();
+    w.shot("testing-stages");
+    w.click_label("复制 CLI 命令");
+    w.ready();
+    let cmd = w.clipboard.as_deref().unwrap();
+    assert!(cmd.contains("load --plan -") && cmd.contains("--stages"));
+    assert!(!cmd.contains("--confirm-test"));
+    w.click_label("预览压测");
+    w.ready();
+    w.center("开始压测");
+    assert_eq!(server.counts().1, 0);
+    w.click_label("修改参数");
+    w.ready();
+    w.click_label("功能测试");
+    w.ready();
+    w.click_label("预览测试");
+    w.ready();
+    assert_eq!(server.counts().1, 0);
+    w.click_label("已核对目标，仅用于已授权的测试环境");
+    w.ready();
+    w.click_label("开始测试");
+    w.wait_for(|_| server.counts().1 > 0);
+    assert_eq!(server.counts().1, 1);
 }

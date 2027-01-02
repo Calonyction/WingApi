@@ -52,15 +52,15 @@ fn help() -> Value {
         "commands":["ai tools","ai search [TEXT]","ai get ID","ai preview ID","ai TOOL [JSON|-]",
         "ai capture_list --allow-capture --capture-file HAR","ai capture_plan - --allow-capture --capture-file HAR --allow-values","ai capture_apply PLAN_ID - --allow-capture --capture-file HAR --allow-values --allow-write",
         "ai import_plan -","ai import_apply - --allow-write","ai script_scan -","ai script_check -","ai project_lint","ai plan -","ai apply PLAN_ID - --allow-write","ai undo UNDO_ID --allow-write",
-        "ai run ID [JSON|-] --allow-origin ORIGIN","ai batch - --allow-collection ID --allow-origin ORIGIN --max-runs N",
+        "ai run ID [JSON|-] --allow-origin ORIGIN","ai batch - --allow-collection ID --allow-origin ORIGIN --max-runs N","ai run_batch_plan|batch --plan FILE [--data CSV/JSON --allow-input] --allow-run ID --allow-origin ORIGIN --max-runs N","load help","mcp --allow-load-plan FILE --allow-origin ORIGIN",
         "mcp [--stdio] [--allow-mock] [--allow-write] [--allow-run ID --allow-origin ORIGIN]","mcp config","mcp --allow-protocol FILE --allow-origin ORIGIN [--allow-messages]","mcp --allow-run ID --allow-origin ORIGIN [--allow-events] [--allow-body-diff]","mcp --allow-load ID --allow-origin ORIGIN [参数见 load help]"],
         "access":{"capture":"--allow-capture [--capture-file HAR] 允许读取抓包摘要。详情需 --allow-values，MCP 实时启动需 --capture-origin ORIGIN","mock":"--allow-mock 仅 MCP 会话可手动启动本机模拟服务，保存需要 --allow-write","read":"--allow-values 可读取已保存的脱敏定义和脚本源码，不读取桌面钥匙串",
         "write":"--allow-write 仅当前项目，删除需同时指定 --allow-delete，写入必须核对 planId，支持撤销最后一批",
         "execution":"--allow-run ID 可重复，或 --allow-collection ID。--allow-origin ORIGIN 必填，--max-runs 1..2000，--ttl 1..3600 秒",
         "cookies":"--cookies 仅在串行批次内自动保存并回传同源 Cookie，默认关闭",
         "reports":"ai run 和 ai batch 支持 --format json|ndjson|junit",
-        "inputs":"--allow-input 允许 input 中覆盖 vars、params、headers、query、cookies 和 body",
-        "results":"--allow-result $.data.shelfId 或 --allow-result header.X-Trace-Id 可重复",
+        "batch":"requests 数组显式选择步骤，或使用 collectionId 和 kind=Case 仅运行用例。默认按集合选择 Operation，可能含写入。","inputs":"--allow-input 允许 input 中覆盖 vars、params、headers、query、cookies 和 body",
+        "results":"--allow-result 可重复指定非敏感标量、响应头或数组字段，如 $.data[*].id、header.X-Trace-Id。resultInfo 说明数组长度或未返回值的原因",
         "extra":"--allow-scripts 允许受限脚本，--upload-file 字段名=路径，二进制文件用 @body"},
         "default":"桌面关闭也可使用。默认只读和脱敏，标准输入使用 -，默认只授权一次发送。"})
 }
@@ -169,13 +169,21 @@ pub(super) fn run(root: &Path, cmd: &str, mut args: Vec<String>) -> Result<Value
         }
         Ok(())
     };
-    if cmd == "mcp" && let Some(item) = option(&mut args, "--allow-load")? {
+    if cmd == "mcp" && args.iter().any(|k| matches!(k.as_str(), "--allow-load" | "--allow-load-plan")) {
+        let ids = if let Some(path) = option(&mut args, "--allow-load-plan")? {
+            if path == "-" {
+                return Err("MCP 计划需指定本地文件".into());
+            }
+            super::load::ids(&path)?
+        } else {
+            vec![option(&mut args, "--allow-load")?.ok_or("缺少压测目标")?]
+        };
         let (config, origin, post) = super::load::options(&mut args)?;
         let root = ws.root.clone();
         let mut session = Session::configured(ws, ctx, Access {state, ..Default::default()})
             .map_err(|e| e.1.to_string())?;
         configure(&mut session)?;
-        session.enable_load(item, origin, post, config).map_err(|e| e.1.to_string())?;
+        session.enable_load_steps(ids, origin, post, config).map_err(|e| e.1.to_string())?;
         if allow_mock {
             session.enable_mock();
         }
@@ -270,6 +278,29 @@ fn dispatch(mut session: Session, root: &Path, cmd: &str, args: Vec<String>) -> 
         return Ok(Value::Null);
     }
     let invalid = || Fault("INVALID_ARGUMENT", "请查看 wingapi ai help").json();
+    if matches!(args.first().map(String::as_str), Some("batch" | "run_batch_plan")) {
+        let mut args = args;
+        let path = option(&mut args, "--plan")?;
+        let data = option(&mut args, "--data")?;
+        let plan = match (path, args.as_slice()) {
+            (Some(file), [_]) => crate::commands::input(&file)?,
+            (None, [_, _]) => args.pop().unwrap(),
+            _ => return Ok(invalid()),
+        };
+        let Ok(mut plan) = arguments(&plan) else { return Ok(invalid()) };
+        if let Some(path) = data {
+            if !plan.is_object() || plan.get("data").is_some() || plan.get("iterations").is_some() {
+                return Ok(invalid());
+            }
+            plan["data"] = wingapi_app::postman::batch_data(Path::new(&path))?;
+        }
+        let result = if args[0] == "batch" {
+            session.execute("run_batch_plan", &plan)
+        } else {
+            session.call("run_batch_plan", &plan)
+        };
+        return Ok(result.unwrap_or_else(|e| e.json()));
+    }
     let result = match args.as_slice() {
         [tool] if tool == "tools" => return Ok(json!({"tools":session.tools()})),
         [tool, id] if tool == "run" => session.run(id),
@@ -307,7 +338,6 @@ fn dispatch(mut session: Session, root: &Path, cmd: &str, args: Vec<String>) -> 
         [tool] => session.call(tool, &json!({})),
         [tool, s] => match arguments(s) {
             Ok(args) if tool == "plan" => session.call("change_preview", &args),
-            Ok(args) if tool == "batch" => session.execute("run_batch_plan", &args),
             Ok(args) => session.call(tool, &args),
             Err(_) => return Ok(invalid()),
         },

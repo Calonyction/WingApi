@@ -155,7 +155,15 @@ fn edit_menu(
 }
 
 pub(super) fn json_editor(ui: &mut Ui<'_>, body: &mut String, hover: Option<&mut Hover>) -> bool {
-    preferences::with_editor(ui, |ui| indexed_editor(ui, body, hover, None))
+    let label = hover.is_some().then(|| tr("请求正文"));
+    preferences::with_editor(ui, |ui| indexed_editor(ui, body, hover, None, label))
+}
+
+pub(super) fn mock_json_editor(ui: &mut Ui<'_>, body: &mut String) -> bool {
+    // 静态 Mock 中的变量按原文返回，不做变量解析或补全。
+    preferences::with_editor(ui, |ui| {
+        indexed_editor(ui, body, None, None, Some(tr("Mock 响应正文")))
+    })
 }
 
 fn indexed_editor(
@@ -163,8 +171,9 @@ fn indexed_editor(
     body: &mut String,
     mut hover: Option<&mut Hover>,
     mut view: Option<(&mut body::Index, Option<&Value>)>,
+    edit_label: Option<&str>,
 ) -> bool {
-    let read_only = hover.is_none();
+    let read_only = edit_label.is_none();
     let t = ui.theme();
     let font = Font::mono(t.font_size);
     let metrics = ui.font_system().metrics(font);
@@ -202,15 +211,15 @@ fn indexed_editor(
                         .unframed()
                         .w_fill()
                         .h_fill();
-                    if read_only {
+                    if let Some(label) = edit_label {
                         field
-                            .read_only()
-                            .aria_label(translated!("JSON 响应正文", "JSON response body"))
+                            .aria_label(label)
+                            .placeholder(if hover.is_some() { tr("输入请求正文") } else { "{}" })
                             .response()
                     } else {
                         field
-                            .aria_label(tr("请求正文"))
-                            .placeholder(tr("输入请求正文"))
+                            .read_only()
+                            .aria_label(translated!("JSON 响应正文", "JSON response body"))
                             .response()
                     }
                 })
@@ -287,14 +296,16 @@ fn indexed_editor(
         })
 }
 
-pub(super) fn tabs(ui: &mut Ui<'_>, index: &mut usize, names: &[&str], n: usize) {
-    let mut t = ui.theme();
+fn tab_theme(mut t: cpui::Theme) -> cpui::Theme {
     t.secondary = selected(t);
     t.secondary_foreground = blue(t);
     t.foreground = t.muted_foreground;
     t.control_height_sm = TAB;
     t.radius_sm = 6.;
-    ui.with_theme(t, |ui| {
+    t
+}
+pub(super) fn tabs(ui: &mut Ui<'_>, index: &mut usize, names: &[&str], n: usize) {
+    ui.with_theme(tab_theme(ui.theme()), |ui| {
         for (i, label) in names.iter().take(n).enumerate() {
             let button = ui.button(*label).small();
             let button = if *label == tr("正文") {
@@ -313,7 +324,7 @@ pub(super) fn tabs(ui: &mut Ui<'_>, index: &mut usize, names: &[&str], n: usize)
         }
     });
     if names.len() > n {
-        let label = if *index >= n {
+        let label = if *index >= n && *index < names.len() {
             names[*index]
         } else {
             tr("更多")
@@ -772,11 +783,13 @@ impl Desk {
                         tr("参数"), tr("请求头"), tr("正文"), tr("认证"), tr("脚本"),
                         tr("文档"), "Cookie", tr("设置"), tr("预览"),
                     ];
-                    let visible = if room >= if english() { 462. } else { 380. } {
+                    let full = if english() { 462. } else { 380. };
+                    let tab_room = if room < full + 57. { room - 18. } else { room - 57. };
+                    let visible = if tab_room >= full {
                         7
-                    } else if room >= if english() { 382. } else { 318. } {
+                    } else if tab_room >= if english() { 382. } else { 318. } {
                         6
-                    } else if room >= if english() { 320. } else { 269. } {
+                    } else if tab_room >= if english() { 320. } else { 269. } {
                         5
                     } else {
                         4
@@ -786,19 +799,33 @@ impl Desk {
                         indices[visible - 1..6].rotate_right(1);
                         names[visible - 1..6].rotate_right(1);
                     }
-                    let mut tab = indices.iter().position(|i| *i == p.panel).unwrap_or(0);
-                    tabs(ui, &mut tab, &names, visible);
-                    if p.panel != indices[tab] {
+                    let mut tab = indices.iter().position(|i| *i == p.panel).unwrap_or(usize::MAX);
+                    let mut theme = ui.theme();
+                    if room < full + 57. {
+                        theme.spacing = 4.;
+                    }
+                    ui.with_theme(theme, |ui| tabs(ui, &mut tab, &names, visible));
+                    let mut next = indices.get(tab).copied().unwrap_or(p.panel);
+                    ui.with_theme(tab_theme(theme), |ui| {
+                        let button = ui.button("Mock").small().aria_label(tr("接口 Mock"));
+                        let button = if p.panel == mock::TAB { button } else { button.ghost() };
+                        if button.clicked() { next = mock::TAB; }
+                    });
+                    if p.panel != next {
                         if p.panel == docs::TAB && !p.doc_dirty() {p.doc=None;}
-                        p.panel=indices[tab];
+                        p.panel=next;
                         ui.request_repaint();
                     }
-                    if p.panel != 8 && room >= if english() { 610. } else { 484. } {
+                    if p.panel != 8 && tab_room >= if english() { 610. } else { 484. } {
                         ui.spacer();
                         variables::badge(ui, variables::Storage::Shared);
                     }
                 });
             let section = self.current().panel;
+            if section == mock::TAB {
+                ui.key("mock-editor", |ui| self.mock_editor(ui));
+                return;
+            }
             if section == docs::TAB {
                 ui.key("api-docs", |ui| self.doc_editor(ui));
                 return;
@@ -852,7 +879,7 @@ impl Desk {
                     return;
                 }
                 if section == 8 {
-                    if wingapi_app::hooks::pipeline(&self.ws.manifest, &self.current().item).active() {
+                    if !self.local_mock && wingapi_app::hooks::pipeline(&self.ws.manifest, &self.current().item).active() {
                         ui.text(tr("前置操作仅在明确运行后计算，本次不发送。"))
                             .text_sm()
                             .muted();
@@ -1055,7 +1082,6 @@ impl Desk {
     pub(super) fn response(&mut self, ui: &mut Ui<'_>, vertical: bool) -> bool {
         let focus_response = std::mem::take(&mut self.focus_response);
         let mut response_focused = false;
-        let mock_enabled = self.preferences.extensions.mock;
         let mut capture_mock = false;
         let t = ui.theme();
         let (_, area) = ui
@@ -1189,7 +1215,7 @@ impl Desk {
                         {
                             body::pin(ui, &mut p.base, &mut p.view, r, p.tree.as_ref());
                         }
-                        if mock_enabled && r.bytes <= 1024 * 1024 && !r.truncated && !r.binary && p.job.is_none() {
+                        if r.bytes <= 1024 * 1024 && !r.truncated && !r.binary && p.job.is_none() {
                             capture_mock = ui.button(tr("存为 Mock")).ghost().small().clicked();
                         }
                         if !r.truncated
@@ -1228,7 +1254,7 @@ impl Desk {
                 response_focused = body::show(ui, p, focus_response, room);
             });
         if capture_mock {
-            self.open_mock(ui, true);
+            self.capture_mock(ui);
         }
         if response_focused {
             self.git.focus = shortcuts::Scope::Response;

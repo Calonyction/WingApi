@@ -556,12 +556,22 @@ pub async fn run_observed(
 
 /// 压测独享连接池，只构建一次可重复发送的内存请求。禁止代理、重定向及隐式重试。
 pub fn load_template(h: Http, concurrency: usize) -> Result<reqwest::RequestBuilder> {
-    let url = Url::parse(&h.path).map_err(|_| "压测地址无效")?;
-    let client = base_builder(url.scheme() == "https")
+    let client = load_client(&h.path, concurrency)?;
+    load_request(&client, h)
+}
+
+/// 同一次压测的所有步骤共享连接池。
+pub fn load_client(path: &str, concurrency: usize) -> Result<reqwest::Client> {
+    let url = Url::parse(path).map_err(|_| "压测地址无效")?;
+    base_builder(url.scheme() == "https")
         .retry(reqwest::retry::never())
         .pool_max_idle_per_host(concurrency)
         .build()
-        .map_err(|_| "压测客户端初始化失败")?;
+        .map_err(|_| "压测客户端初始化失败".into())
+}
+
+pub fn load_request(client: &reqwest::Client, h: Http) -> Result<reqwest::RequestBuilder> {
+    let url = Url::parse(&h.path).map_err(|_| "压测地址无效")?;
     let method = Method::from_bytes(h.method.as_bytes()).map_err(|_| "请求方法无效")?;
     let mut request = client.request(method, url);
     for f in h.headers {

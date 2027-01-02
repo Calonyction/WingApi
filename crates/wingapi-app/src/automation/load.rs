@@ -1,17 +1,17 @@
-//! 压测只接受进程启动时指定的单个目标和参数，一次预览仅能启动一次。
+//! 压测只接受进程启动时指定的测试步骤和参数，一次预览仅能启动一次。
 use super::{DENIED, Fault, Result, STALE, Session, tool, view};
 use crate::{
     api::id,
-    load::{Config, Plan, Run},
+    load::{Config, Plan, Profile, Run},
 };
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
 pub(super) struct Permit {
-    item: String,
+    ids: Vec<String>,
     origin: String,
     post: bool,
-    config: Config,
+    profile: Profile,
     expires: Instant,
     planned: Option<(String, Plan)>,
     run: Option<Run>,
@@ -25,17 +25,35 @@ impl Session {
         post: bool,
         config: Config,
     ) -> Result<()> {
+        let profile = Profile {
+            config,
+            ..Profile::default()
+        };
+        self.enable_load_steps(vec![item], origin, post, profile)
+    }
+    pub fn enable_load_steps(
+        &mut self,
+        ids: Vec<String>,
+        origin: String,
+        post: bool,
+        profile: Profile,
+    ) -> Result<()> {
         if self.write || self.desktop.is_some() || self.execution.is_some() || self.load.is_some() {
             return Err(DENIED);
         }
-        config.validate().map_err(|_| super::INVALID)?;
+        profile.validate().map_err(|_| super::INVALID)?;
         crate::scripts::origin(&origin, true).map_err(|_| super::INVALID)?;
-        view::item(&self.ws, &item)?;
+        if !(1..=100).contains(&ids.len()) {
+            return Err(super::INVALID);
+        }
+        for id in &ids {
+            view::item(&self.ws, id)?;
+        }
         self.load = Some(Box::new(Permit {
-            item,
+            ids,
             origin,
             post,
-            config,
+            profile,
             expires: Instant::now() + Duration::from_secs(300),
             planned: None,
             run: None,
@@ -69,14 +87,17 @@ impl Session {
         }
         if name == "load_plan" {
             permit.planned = None;
-            let item = view::item(&self.ws, &permit.item)?;
-            let plan = Plan::new(&self.ws.manifest, &item, &self.ctx, permit.config)
+            let items = permit
+                .ids
+                .iter()
+                .map(|id| view::item(&self.ws, id))
+                .collect::<Result<Vec<_>>>()?;
+            let plan = Plan::batch(&self.ws.manifest, items, &self.ctx, permit.profile.clone())
                 .map_err(|_| Fault("NOT_READY", "请核对测试环境、参数、前后置操作或文件"))?;
             plan.authorize(&permit.origin, permit.post)
                 .map_err(|_| DENIED)?;
             let key = id("load");
             let mut out = plan.preview();
-            out["id"] = json!(permit.item);
             out["planId"] = json!(key);
             permit.planned = Some((key, plan));
             return Ok(out);

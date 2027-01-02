@@ -76,6 +76,17 @@ impl Router {
         delay_ms: u64,
         body: Vec<u8>,
     ) -> Result<()> {
+        self.insert_bytes(method, path, status, media, delay_ms, body.into())
+    }
+    pub fn insert_bytes(
+        &mut self,
+        method: &str,
+        path: &str,
+        status: u16,
+        media: &str,
+        delay_ms: u64,
+        body: Bytes,
+    ) -> Result<()> {
         if self.count >= 10_000 || self.bytes + body.len() > 32 * 1024 * 1024 {
             return Err("最多支持 10000 条 Mock，响应合计不超过 32 MiB".into());
         }
@@ -119,7 +130,7 @@ impl Router {
             body: if matches!(status, 204 | 205 | 304) {
                 Bytes::new()
             } else {
-                body.into()
+                body
             },
         }));
         Ok(())

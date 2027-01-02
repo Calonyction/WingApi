@@ -1024,6 +1024,105 @@ fn batch_cookies_and_expected_errors() {
 }
 
 #[test]
+fn single_http_errors_and_selected_results_match_batch_policy() {
+    let t = Temp::new();
+    let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let origin = format!("http://{}", listener.local_addr().unwrap());
+    let mut ws = t.ws();
+    for (key, expected) in [
+        ("plain", None),
+        ("negative", Some(500)),
+        ("wrong", Some(200)),
+    ] {
+        let mut item = Item::new(key, "GET", &origin);
+        item.id = key.into();
+        item.service = "main".into();
+        if let Some(status) = expected {
+            item.assert.push(json!({"target":"status","equals":status}));
+        }
+        ws.save(&item).unwrap();
+    }
+    let server = std::thread::spawn(move || {
+        let body = json!({"data":[{"id":1,"token":"private-test","name":"first"},{"id":2}],
+            "next":null,"large":"x".repeat(4097)})
+        .to_string();
+        for _ in 0..7 {
+            let mut stream = accept_get(&listener);
+            read_get(&stream);
+            write!(stream, "HTTP/1.1 500 Error\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}", body.len()).unwrap();
+        }
+    });
+    for (key, code) in [("plain", 2), ("negative", 0)] {
+        let out = t.cmd().args(["send", key]).output().unwrap();
+        assert_eq!(out.status.code(), Some(code));
+        let data: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(data["failures"].as_array().unwrap().is_empty(), code == 0);
+    }
+    let args = ["run", "plain", "--allow-origin", &origin];
+    let mut select = args.to_vec();
+    for path in [
+        "$.data",
+        "$.data[*].id",
+        "$.data[*].name",
+        "$.data[0]",
+        "$.missing",
+        "$.large",
+        "$.next",
+    ] {
+        select.extend(["--allow-result", path]);
+    }
+    let out = t.ai(&select, Value::Null, 4);
+    assert_eq!(out["state"], "failed");
+    assert_eq!(out["code"], "UNEXPECTED_HTTP_STATUS");
+    assert_eq!(out["httpStatus"], 500);
+    assert_eq!(
+        out["result"],
+        json!({"$.data[*].id":[1,2],"$.next":null,"truncated":true})
+    );
+    assert_eq!(
+        out["resultInfo"],
+        json!({
+            "$.data":{"status":"array","length":2},
+            "$.data[*].name":{"status":"missing","index":1},
+            "$.data[0]":{"status":"object"},
+            "$.missing":{"status":"missing"},
+            "$.large":{"status":"limit"}
+        })
+    );
+    assert!(!out.to_string().contains("private-test"));
+    select.extend(["--allow-result", "$.data[*].token"]);
+    t.ai(&select, Value::Null, 2);
+    for (key, code) in [("negative", 0), ("wrong", 5)] {
+        let out = t.ai(&["run", key, "--allow-origin", &origin], Value::Null, code);
+        assert_eq!(out["expectedStatus"] == true, code == 0);
+        assert!(out.get("result").is_none() && out.get("resultInfo").is_none());
+    }
+    for (key, code, failures) in [("plain", 4, 1), ("negative", 0, 0)] {
+        let out = t
+            .cmd()
+            .args([
+                "ai",
+                "run",
+                key,
+                "--allow-origin",
+                &origin,
+                "--format",
+                "junit",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(out.status.code(), Some(code));
+        assert!(
+            String::from_utf8(out.stdout)
+                .unwrap()
+                .contains(&format!(r#"failures="{failures}""#))
+        );
+    }
+    server.join().unwrap();
+}
+
+#[test]
 fn batch_rejects_unexpected_status_and_failed_checks() {
     let t = Temp::new();
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();

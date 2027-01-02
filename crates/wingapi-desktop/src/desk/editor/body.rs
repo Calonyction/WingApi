@@ -557,6 +557,7 @@ pub(in crate::desk) fn show(ui: &mut Ui<'_>, p: &mut Page, focus: bool, room: f3
                         &mut v.index,
                         if mode == 0 { p.tree.as_deref() } else { None },
                     )),
+                    None,
                 );
             } else if !p.find.is_empty() {
                 let input = ui

@@ -1,6 +1,6 @@
 # CLI 命令参考
 
-[English](cli.md) · [安装 CLI](manual/zh/cli.md) · [退出码](manual/zh/output.md)
+[English](cli.md) · [安装 CLI](manual/zh/cli.md) · [退出码](manual/zh/output.md) · [WingApi Skill](manual/zh/skill.md) · [复用测试计划](manual/zh/load.md)
 
 基本用法为 `wingapi [--project DIR] 命令`。在包含 `wingapi.yaml` 的目录内可省略 `--project`。大写参数需替换成实际值。支持 `-` 的命令可从标准输入读取数据。
 

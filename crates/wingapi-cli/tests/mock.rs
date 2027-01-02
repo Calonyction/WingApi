@@ -278,3 +278,138 @@ fn delayed_mock_does_not_block_or_survive_stop() {
     assert!(matches!(pending.read(&mut [0]), Ok(0) | Err(_)));
     TcpListener::bind(addr).unwrap();
 }
+
+#[test]
+fn mock_batch_previews_checks_revisions_and_reloads_once() {
+    let t = Project::new();
+    let root = t.0.join("project");
+    let mut ws = Workspace::open(&root).unwrap();
+    let mut item = Item::new(
+        "图书",
+        "POST",
+        "https://example.invalid/books?x=private-query",
+    );
+    item.id = "books".into();
+    item.service = ws.manifest.services[0].id.clone();
+    item.responses.push(
+        json!({"status":"201","content":{"application/json":{"schema":{
+            "type":"object","properties":{"title":{"type":"string","example":"private-title"}}
+        }}}}),
+    );
+    ws.save(&item).unwrap();
+    let context = t.run(&["mock", "describe", "--collection", &item.service]);
+    let row = context["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["id"] == "books")
+        .unwrap();
+    assert_eq!(row["schema"]["properties"]["title"]["type"], "string");
+    assert_eq!(row["status"], 201);
+    assert!(!context.to_string().contains("private-"));
+    assert!(!context.to_string().contains("example.invalid"));
+    let path = t.0.join("batch.json");
+    let file = path.to_str().unwrap();
+    let write = |v: Value| fs::write(&path, v.to_string()).unwrap();
+    let rows = json!([
+        {"id":"shelves","body":{"token":"private-token","items":[1,2]}},
+        {"id":"books","status":201,"delayMs":2,"body":"created","mediaType":"text/plain"}
+    ]);
+    write(json!({"revision":context["revision"],"items":rows}));
+    let preview = t.run(&["mock", "batch", file, "--dry-run"]);
+    assert_eq!(preview["changed"], 2);
+    assert!(!preview.to_string().contains("private-token"));
+    assert_eq!(t.run(&["mock", "list"]), json!([]));
+    let report = t.run(&["mock", "batch", file]);
+    assert_eq!(report["changed"], 2);
+    assert_eq!(
+        t.run(&["mock", "describe", "--all"])["skipped"]
+            .as_array()
+            .unwrap()
+            .len(),
+        2
+    );
+    assert!(
+        !t.cli()
+            .args(["mock", "batch", file, "--replace"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    write(rows);
+    assert!(
+        !t.cli()
+            .args(["mock", "batch", file])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    let mut server = Guard(t.cli().args(["mock", "start"]).spawn().unwrap());
+    let mut line = String::new();
+    BufReader::new(server.0.stdout.take().unwrap())
+        .read_line(&mut line)
+        .unwrap();
+    let ready: Value = serde_json::from_str(&line).unwrap();
+    let addr = ready["url"]
+        .as_str()
+        .unwrap()
+        .strip_prefix("http://")
+        .unwrap();
+    assert!(request(addr, "POST", "/books").ends_with("created"));
+    assert!(!request(addr, "GET", "/shelves/1").contains("private-token"));
+    write(json!([{"id":"shelves","remove":true},{"id":"books","body":{"ok":true},"status":202}]));
+    let updated = t.run(&["mock", "batch", file, "--replace"]);
+    assert_eq!(updated["server"]["reloaded"], true);
+    assert_eq!(updated["server"]["url"], ready["url"]);
+    assert_eq!(updated["server"]["hits"], 2);
+    assert_eq!(updated["server"]["routes"], 1);
+    assert!(request(addr, "POST", "/books").starts_with("HTTP/1.1 202"));
+    assert!(request(addr, "GET", "/shelves/1").starts_with("HTTP/1.1 404"));
+    assert_eq!(t.run(&["mock", "reload"])["url"], ready["url"]);
+    t.run(&["mock", "remove", "books"]);
+    assert_eq!(t.run(&["mock", "status"])["running"], false);
+    assert!(server.0.wait().unwrap().success());
+    assert_eq!(
+        Workspace::open(&root)
+            .unwrap()
+            .find("shelves")
+            .unwrap()
+            .responses
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn mock_batch_rejects_invalid_rows_without_partial_writes() {
+    let t = Project::new();
+    let mut ws = Workspace::open(&t.0.join("project")).unwrap();
+    let mut other = Item::new("重复路径", "GET", "/shelves/:key");
+    other.service = ws.manifest.services[0].id.clone();
+    other.id = "other".into();
+    ws.save(&other).unwrap();
+    let path = t.0.join("invalid.json");
+    for invalid in [
+        json!({"id":"other","body":null}),
+        json!({"id":"shelves","body":{}}),
+        json!({"id":"other","status":600,"body":{}}),
+        json!({"id":"other","path":"/overwrite","body":{}}),
+        json!({"id":"unknown","body":{}}),
+        json!({"id":"other","remove":true,"body":{}}),
+    ] {
+        fs::write(
+            &path,
+            json!([{"id":"shelves","body":{"x":5}},invalid]).to_string(),
+        )
+        .unwrap();
+        let result = t
+            .cli()
+            .args(["mock", "batch", path.to_str().unwrap()])
+            .output()
+            .unwrap();
+        assert!(!result.status.success(), "{result:?}");
+        assert!(ws.unchanged());
+    }
+}

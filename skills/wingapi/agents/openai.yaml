@@ -1,4 +1,4 @@
 interface:
   display_name: "WingApi"
-  short_description: "Run API regression tests and generate local mocks in bulk"
-  default_prompt: "Use $wingapi to inspect the project and preview the requested API tests or batch of fictional Mock responses."
+  short_description: "Run regression and load tests, generate local mocks"
+  default_prompt: "Use $wingapi to inspect the project and preview the requested functional or performance tests or batch of fictional Mock responses."

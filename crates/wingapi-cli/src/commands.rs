@@ -270,7 +270,7 @@ pub fn run(mut args: Vec<String>, format: &mut String) -> Result<Value> {
  if let Some(log)=&log{plan.capture(log.clone())}
  let(stop,t)=cancellation();
  let mut stop=Some(stop);
- let (res,_,_)=execute_observed(plan,t,upload,out,|_|{},|event|{
+ let (mut res,report,_)=execute_observed(plan,t,upload,out,|_|{},|event|{
      if events {
          use std::io::Write;
          let mut stdout=std::io::stdout().lock();
@@ -278,6 +278,9 @@ pub fn run(mut args: Vec<String>, format: &mut String) -> Result<Value> {
              && let Some(token)=stop.take() {token.stop();}
      }
  })?;
+ if report.unexpected_http_status(res.status) && res.failures.is_empty(){
+     res.failures.push(format!("非预期 HTTP 状态码 {}",res.status));
+ }
  let mut result=summary(&res);
  if events {result["event"]=json!("summary");}
  if let Some(log)=log{result["capture"]=json!(log.rows("").iter().map(|e|&**e).collect::<Vec<_>>())}

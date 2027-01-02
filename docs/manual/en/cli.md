@@ -11,6 +11,22 @@ If the command is missing, use the bundled executable or build it with `cargo bu
 | Linux | `wingapi` (Debian) or `./wingapi` in the extracted folder |
 | Source build | `./target/debug/wingapi` or `.\target\debug\wingapi.exe` |
 
+## Check the active CLI
+
+On macOS and Linux run the commands below. On Windows use `Get-Command wingapi -All` to locate the executable.
+
+```sh
+command -v wingapi
+wingapi ai help
+wingapi load help
+```
+
+If multiple builds exist, compare the paths used by your terminal and AI client. Check for `run_batch_plan` and `--plan` in `ai help`, and `--stages` and `--threshold` in `load help`. Local builds can share a version number while supporting different options.
+
+To update from source, run `cargo build --locked --release -p wingapi-cli` at the repository root. Use `./target/release/wingapi` directly or install it in a user directory on PATH. Check for a symlink to an app bundle before replacing an existing command. Update the [official Skill](skill.md) from the same source.
+
+Try the [two-step preview](load.md) without starting a server.
+
 ## Send your first request
 
 **Terminal 1** — Start the mock and leave it running. Only the Development environment in this example points to this local server.

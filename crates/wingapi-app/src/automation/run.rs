@@ -72,12 +72,18 @@ struct Request {
     vars: Vars,
 }
 struct Ticket {
+    data: Vec<Vars>,
     timing: bool,
     id: String,
     calls: Vec<Request>,
     parallel: usize,
     stop: bool,
     batch: bool,
+}
+impl Ticket {
+    fn count(&self) -> usize {
+        self.calls.len() * self.data.len().max(1)
+    }
 }
 pub(super) struct Execution {
     scope: Arc<RunAccess>,
@@ -268,6 +274,7 @@ pub(super) fn preview(
         g.pending = Some(Ticket {
             id: handle,
             calls: vec![req],
+            data: Vec::new(),
             parallel: 1,
             stop: true,
             timing: true,
@@ -385,12 +392,16 @@ impl Execution {
     }
     fn batch(&mut self, ws: &Workspace, args: &Value) -> Result<Value> {
         self.pending = None;
+        let kind = args["kind"].as_str().unwrap_or("Operation");
+        if args.get("kind").is_some() && args.get("collectionId").is_none() {
+            return Err(INVALID);
+        }
         let list = match (args["requests"].as_array(), args["collectionId"].as_str()) {
             (Some(list), None) => list.clone(),
             (None, Some(c)) if self.scope.collection.as_deref() == Some(c) => ws
                 .items
                 .iter()
-                .filter(|it| !it.deleted && it.kind == "Operation" && it.service == c)
+                .filter(|it| !it.deleted && it.kind == kind && it.service == c)
                 .map(|it| json!({"id":it.id}))
                 .collect(),
             _ => return Err(INVALID),
@@ -398,7 +409,15 @@ impl Execution {
         if list.is_empty() {
             return Err(INVALID);
         }
-        if !self.available(list.len()) {
+        let data: Vec<Vars> = if let Some(rows) = args.get("data") {
+            if !self.scope.inputs { return Err(DENIED); }
+            if args.get("iterations").is_some() { return Err(INVALID); }
+            Vec::deserialize(rows).map_err(|_| INVALID)?
+        } else {
+            vec![Vars::new(); args["iterations"].as_u64().unwrap_or(0) as usize]
+        };
+        let total = list.len() * data.len().max(1);
+        if !self.available(total) {
             return Err(DENIED);
         }
         let parallel = args["parallel"].as_u64().unwrap_or(1) as usize;
@@ -447,11 +466,17 @@ impl Execution {
             calls.push(request(it, row, Some(&self.scope))?);
         }
         let handle = id("plan");
-        let out = json!({"ready":true,"canSend":true,"planId":handle,"count":calls.len(),"parallel":parallel,"stopOnFailure":stop,
+        let steps = calls.iter().take(100).enumerate().map(|(index, req)| {
+            let it = &req.item;
+            json!({"index":index,"id":it.id,"kind":it.kind,"method":it.request.method,
+                "assertions":it.assert.len(),"scripts":script(&ws.manifest,it)})
+        }).collect::<Vec<_>>();
+        let out = json!({"ready":true,"canSend":true,"steps":steps,"truncated":calls.len()>100,"planId":handle,"count":total,"iterations":data.len().max(1),"parallel":parallel,"stopOnFailure":stop,
             "origin":self.scope.origin,"sharedVariables":parallel==1,"cookies":self.scope.cookies,"deferred":true,"ids":calls.iter().take(100).map(|r|&r.item.id).collect::<Vec<_>>()});
         self.pending = Some(Ticket {
             id: handle,
             calls,
+            data,
             parallel,
             stop,
             timing: args["timing"] == true,
@@ -509,7 +534,7 @@ impl Execution {
                     .as_ref()
                     .filter(|t| t.id == args["planId"])
                     .ok_or(DENIED)?;
-                if !self.available(ticket.calls.len()) {
+                if !self.available(ticket.count()) {
                     return Err(DENIED);
                 }
                 ws.current("").map_err(|_| STALE)?;
@@ -532,7 +557,7 @@ impl Execution {
                 // 参数和项目版本均通过检查后，才跨进程领取桌面的单次授权。
                 claim()?;
                 let ticket = self.pending.take().unwrap();
-                self.remaining -= ticket.calls.len();
+                self.remaining -= ticket.count();
                 let job = Job::start(
                     ticket,
                     ws.manifest.clone(),
@@ -699,42 +724,84 @@ struct Worker {
     control: Arc<Control>,
     expires: Instant,
 }
-fn outputs(r: &Response, select: &[String], parsed: Option<Value>) -> Value {
+// 只返回明确指定的标量。对象和数组只给出结构，避免把内嵌凭据带入报告。
+fn scalar(value: Option<&Value>, remaining: usize) -> std::result::Result<Value, Value> {
+    match value {
+        None => Err(json!({"status":"missing"})),
+        Some(Value::Array(a)) => Err(json!({"status":"array","length":a.len()})),
+        Some(Value::Object(_)) => Err(json!({"status":"object"})),
+        Some(Value::String(s)) if s.len() > remaining => Err(json!({"status":"limit"})),
+        Some(v) => Ok(v.clone()),
+    }
+}
+
+fn selected(body: &Value, key: &str, remaining: usize) -> std::result::Result<Value, Value> {
+    let Some((path, field)) = key.strip_prefix('$').and_then(|k| k.split_once("[*]")) else {
+        return scalar(lookup(body, key), remaining);
+    };
+    let Some(list) = lookup(body, &format!("${path}")) else {
+        return Err(json!({"status":"missing"}));
+    };
+    let Some(list) = list.as_array() else {
+        return Err(json!({"status":"not_array"}));
+    };
+    // 保持原下标。任一元素无法取值时报告位置，不返回易被误读的部分列表。
+    let field = format!("${field}");
+    let mut values = Vec::new();
+    let mut size = 2;
+    for (i, item) in list.iter().enumerate() {
+        let value =
+            scalar(lookup(item, &field), remaining.saturating_sub(size)).map_err(|mut e| {
+                e["index"] = json!(i);
+                e
+            })?;
+        size += usize::from(i > 0) + value.to_string().len();
+        if size > remaining {
+            return Err(json!({"status":"limit"}));
+        }
+        values.push(value);
+    }
+    Ok(Value::Array(values))
+}
+
+fn outputs(r: &Response, select: &[String], parsed: Option<Value>) -> (Value, Value) {
     let mut result = json!({});
-    let mut body = parsed;
-    let mut size = 0;
+    let mut info = json!({});
+    let body = std::cell::LazyCell::new(|| parsed.or_else(|| body_json(&r.body)));
+    let mut remaining = 4096;
     for key in select {
         let got = if let Some(header) = key.strip_prefix("header.") {
             r.headers
                 .iter()
                 .find(|(k, _)| k.eq_ignore_ascii_case(header))
                 .map(|(_, s)| json!(s))
-        } else if r.binary || r.truncated {
-            None
+                .ok_or_else(|| json!({"status":"missing"}))
+        } else if r.binary {
+            Err(json!({"status":"binary"}))
+        } else if r.truncated {
+            Err(json!({"status":"truncated"}))
+        } else if let Some(value) = body.as_ref() {
+            selected(value, key, remaining)
         } else {
-            let parsed = body.get_or_insert_with(|| body_json(&r.body).unwrap_or_default());
-            let found = lookup(parsed, key);
-            if found
-                .and_then(Value::as_str)
-                .is_some_and(|s| s.len() > 4096)
-            {
-                result["truncated"] = json!(true);
-                break;
-            }
-            found.filter(|v| !v.is_array() && !v.is_object()).cloned()
+            Err(json!({"status":"unparsed"}))
         };
-        // 只允许已指定的标量字段，避免嵌套对象内的凭据被一并返回。
-        if let Some(v) = got.filter(|v| !v.is_array() && !v.is_object()) {
-            size += v.to_string().len();
-            if size <= 4096 {
-                result[key] = v
-            } else {
-                result["truncated"] = json!(true);
-                break;
+        match got {
+            Ok(v) => {
+                let size = v.to_string().len();
+                if size <= remaining {
+                    remaining -= size;
+                    result[key] = v;
+                    continue;
+                }
+                info[key] = json!({"status":"limit"});
             }
+            Err(reason) => info[key] = reason,
+        }
+        if info[key]["status"] == "limit" {
+            result["truncated"] = json!(true);
         }
     }
-    result
+    (result, info)
 }
 impl Worker {
     fn send(
@@ -832,11 +899,24 @@ impl Worker {
             row["firstEventMs"] = json!(stream.first_ms);
             row["eventCount"] = json!(stream.events.back().map_or(0, |e| e.seq));
         }
-        if r.status >= 400 && report.expected_status {
+        if failures > 0 {
+            // 仅输出断言序号，不把响应或脚本输出写入 AI 报告。
+            row["failedAssertions"] = json!(r.failures.iter().filter_map(|s| {
+                s.strip_prefix('[')?.split_once(']')?.0.parse::<usize>().ok()
+            }).collect::<Vec<_>>());
+        }
+        if report.unexpected_http_status(r.status) {
+            row["state"] = json!("failed");
+            row["code"] = json!("UNEXPECTED_HTTP_STATUS");
+        } else if r.status >= 400 {
             row["expectedStatus"] = json!(true);
         }
         if !self.access.results.is_empty() {
-            row["result"] = outputs(&r, &self.access.results, parsed)
+            let (result, info) = outputs(&r, &self.access.results, parsed);
+            row["result"] = result;
+            if info.as_object().is_some_and(|m| !m.is_empty()) {
+                row["resultInfo"] = info;
+            }
         }
         if self.single && self.access.body_diff && !r.binary && !r.truncated && r.stream.is_none() {
             *self.control.body.lock().unwrap() = Some(r.body);
@@ -865,17 +945,24 @@ impl Worker {
         self.control.done.fetch_add(1, Ordering::Relaxed);
         row
     }
-    fn run(self, key: String, t: Ticket, mut ctx: Context) -> (Finished, Option<LocalValues>) {
+    fn run(mut self, key: String, t: Ticket, mut ctx: Context) -> (Finished, Option<LocalValues>) {
         let failed_row = |row: &Value| {
             row["state"] != "completed"
                 || row["assertions"]["failed"].as_u64().is_some_and(|n| n > 0)
-                || row["httpStatus"].as_u64().is_some_and(|s| s >= 400)
-                    && row["expectedStatus"] != true
         };
-        let mut rows = Vec::with_capacity(t.calls.len());
+        let mut rows = Vec::with_capacity(t.count());
         let active = || !self.control.stopped() && Instant::now() < self.expires;
         if t.parallel == 1 {
-            for (i, req) in t.calls.iter().enumerate() {
+            // 数据行复用已核对的步骤，每轮从同一初始环境开始。
+            let base = (!t.data.is_empty()).then(|| ctx.clone());
+            for i in 0..t.count() {
+                let step = i % t.calls.len();
+                let req = &t.calls[step];
+                if step == 0 && let Some(base) = &base {
+                    ctx.clone_from(base);
+                    ctx.data.extend(t.data[i / t.calls.len()].clone());
+                    self.cookies = self.access.cookies.then(session::Jar::default);
+                }
                 if !active() {
                     break;
                 }
@@ -891,15 +978,19 @@ impl Worker {
             let next = AtomicUsize::new(0);
             thread::scope(|scope| {
                 let mut workers = Vec::new();
-                for _ in 0..t.parallel.min(t.calls.len()) {
+                for _ in 0..t.parallel.min(t.count()) {
                     workers.push(scope.spawn(|| {
                         let mut done = Vec::new();
                         while active() {
                             let i = next.fetch_add(1, Ordering::Relaxed);
-                            let Some(req) = t.calls.get(i) else { break };
-                            let row = self.one(i, req, &mut ctx.clone());
+                            if i >= t.count() { break; }
+                            let mut local = ctx.clone();
+                            if let Some(data) = t.data.get(i / t.calls.len()) {
+                                local.data.extend(data.clone());
+                            }
+                            let row = self.one(i, &t.calls[i % t.calls.len()], &mut local);
                             if t.stop && failed_row(&row) {
-                                next.store(t.calls.len(), Ordering::Relaxed);
+                                next.store(t.count(), Ordering::Relaxed);
                             }
                             done.push(row);
                         }
@@ -915,15 +1006,20 @@ impl Worker {
         let mut failed = 0;
         let mut assertions = 0;
         let mut passed = 0;
-        for row in &rows {
+        for row in &mut rows {
+            if !t.data.is_empty() {
+                let index = row["index"].as_u64().unwrap_or_default() as usize;
+                row["iteration"] = json!(index / t.calls.len());
+                row["step"] = json!(index % t.calls.len());
+            }
             passed += row["assertions"]["passed"].as_u64().unwrap_or(0);
             assertions += row["assertions"]["failed"].as_u64().unwrap_or(0);
             failed += usize::from(failed_row(row));
         }
         let stopped = self.control.stopped();
         let mut summary = if t.batch {
-            json!({"state":if failed>0||rows.len()<t.calls.len(){"failed"}else{"completed"},
-                "total":t.calls.len(),"finished":rows.len(),"failed":failed,"skipped":t.calls.len()-rows.len(),
+            json!({"state":if failed>0||rows.len()<t.count(){"failed"}else{"completed"},
+                "total":t.count(),"finished":rows.len(),"failed":failed,"skipped":t.count()-rows.len(),
                 "assertions":{"passed":passed,"failed":assertions}})
         } else {
             rows.pop()
@@ -951,7 +1047,7 @@ impl Worker {
                 },
                 rows,
             },
-            (!stopped && t.parallel == 1).then_some(ctx.local),
+            (!stopped && t.parallel == 1 && t.data.is_empty()).then_some(ctx.local),
         )
     }
 }
@@ -966,7 +1062,7 @@ impl Job {
         let control = Arc::new(Control::default());
         let id = id("run");
         let key = id.clone();
-        let count = ticket.calls.len();
+        let count = ticket.count();
         let worker = Worker {
             single: !ticket.batch,
             timing: ticket.timing,

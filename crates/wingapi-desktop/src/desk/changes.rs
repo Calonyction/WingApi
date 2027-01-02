@@ -135,7 +135,7 @@ impl Desk {
             || self.saving.is_some()
             || self.preparing.is_some()
             || self.tool.is_some()
-            || (self.extensions.mock.is_some() && ui.is_dialog_open("mock"))
+            || (self.mock.is_some() && ui.is_dialog_open("mock"))
             || self.dialog.kind != Popup::None
             || self.composing
             || !ui.input().preedit.is_empty()
@@ -211,7 +211,7 @@ impl Desk {
                 p.schedule = Schedule::Manual;
             }
             if stored && changed {
-                if p.dirty || p.doc_dirty() || p.job.is_some() {
+                if p.has_edits() || p.job.is_some() {
                     p.detach();
                     if self.state.pins.remove(&key) {
                         self.state.pins.insert(p.item.id.clone());
@@ -248,6 +248,8 @@ impl Desk {
             true
         });
         if different {
+            self.mock = None;
+            self.local_mock = false;
             self.session_path = self.dir.join(format!("session-{}.json", next.local_key()));
             self.state = read_text(&self.session_path)
                 .ok()

@@ -1,4 +1,6 @@
 //! 桌面、CLI 和 MCP 共用静态 Mock。响应跟随接口保存，不执行脚本或解析环境密钥。
+mod generate;
+pub use generate::generate;
 use crate::api::{Item, Response, Result, clean_json};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -73,18 +75,30 @@ impl Route {
             self.body.as_str().unwrap().to_owned()
         }
     }
-    pub fn add(&self, table: &mut Router) -> Result<()> {
-        let media = match self.media_type.as_str() {
+    fn media(&self) -> Result<&'static str> {
+        Ok(match self.media_type.as_str() {
             "" if self.body.is_string() => "text/plain; charset=utf-8",
             "" | "json" | "application/json" => "application/json; charset=utf-8",
             "text/plain" | "text" if self.body.is_string() => "text/plain; charset=utf-8",
             _ => return Err("Mock 仅支持 JSON 或纯文本".into()),
-        };
+        })
+    }
+    pub fn encode(self) -> Result<EncodedRoute> {
+        Ok(EncodedRoute {
+            media: self.media()?,
+            body: self.text().into(),
+            method: self.method,
+            path: self.path,
+            status: self.status,
+            delay_ms: self.delay_ms,
+        })
+    }
+    pub fn add(&self, table: &mut Router) -> Result<()> {
         table.insert(
             &self.method,
             &self.path,
             self.status,
-            media,
+            self.media()?,
             self.delay_ms,
             self.text().into_bytes(),
         )
@@ -143,6 +157,28 @@ impl Route {
                 .unwrap_or(200);
             Some(Self::new(item, status, body))
         })
+    }
+}
+
+/// 只保留已编码的正文，热更新时与运行中的路由共享相同的字节。
+pub struct EncodedRoute {
+    pub method: String,
+    pub path: String,
+    pub status: u16,
+    pub delay_ms: u64,
+    media: &'static str,
+    body: bytes::Bytes,
+}
+impl EncodedRoute {
+    pub fn add(&self, table: &mut Router) -> Result<()> {
+        table.insert_bytes(
+            &self.method,
+            &self.path,
+            self.status,
+            self.media,
+            self.delay_ms,
+            self.body.clone(),
+        )
     }
 }
 

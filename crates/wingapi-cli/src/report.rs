@@ -35,8 +35,7 @@ pub fn render(out: &mut impl Write, data: &mut Value, format: &str) -> io::Resul
     let failed = |r: &Value| {
         r["state"] != "completed"
             || r["assertions"]["failed"].as_u64().unwrap_or(0) > 0
-            || list.is_some()
-                && r["httpStatus"].as_u64().is_some_and(|n| n >= 400)
+            || r["httpStatus"].as_u64().is_some_and(|n| n >= 400)
                 && r["expectedStatus"] != true
     };
     let skipped = data["skipped"].as_u64().unwrap_or(0);

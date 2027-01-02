@@ -945,7 +945,6 @@ impl Extensions {
         self.capture.as_deref().is_some_and(Panel::active)
     }
     pub(in crate::desk) fn show_capture(&mut self) {
-        self.open = false;
         self.capture_view = CaptureView::Tab;
     }
 

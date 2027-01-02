@@ -11,6 +11,7 @@ pub(super) enum Schedule {
     #[default]
     Idle,
     Due(Instant),
+    Requested,
     Writing,
     Failed,
     // 恢复的草稿或冲突副本必须先由用户核对。
@@ -169,6 +170,11 @@ impl Desk {
         let mut next = None;
         for (i, p) in self.pages.iter_mut().enumerate() {
             if !p.dirty || p.schedule == Schedule::Manual {
+                continue;
+            }
+            // 显式保存与普通编辑共用队列，当帧的鼠标释放不再触发一次延迟保存。
+            if p.schedule == Schedule::Requested {
+                ready = Some(i);
                 continue;
             }
             if !enabled {
